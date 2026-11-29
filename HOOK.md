@@ -476,20 +476,48 @@ possible thing (park + flag + force turn in one synchronous write):
   40-frame turn bounces him off the bed via g526/g527, and g554/g555
   clears AV6 the next frame — clean exit. Same input-lock caveat as
   Bonnie.
-- **Residual AI-roll risk (new, no code change):** during the 40-frame
-  turn an AI roll (g284/g285, every 5 s vs Random(20)) could walk
-  Bonnie off `nearL` or Fredbear off the bed, letting g447 / g554
-  clear the flag before resolution. Low probability (one 5 s roll
-  window vs a 0.67 s turn, and the roll must pass), but nonzero — the
-  bedroom attack is highly likely, not guaranteed. Chica is immune:
-  no clear of her AV7 exists anywhere, so her kill survives even a
-  mid-turn walk-off.
-- **Foxy, ~1 s window:** if the player is holding the closet shut at
-  drag time, g273 bleeds AV2 10 → 9 in about a second and `foxy got
-  you` clears before any arrival (g101–g103) or bed-turn (g438).
-  There is no per-frame "standing anywhere with `foxy got you`"
-  kill — it fires only on arrival at a non-hub station or a bed-turn
-  finish, so a player parked at the hub survives until they move.
+- **Residual AI-roll risk — CORRECTED 2026-11-29 ~10:50 EST (the
+  10:35 run's "low probability, nonzero" claim was wrong; the risk is
+  ZERO for all three parked animatronics):**
+  - Bonnie/Chica: a passed roll during the turn cannot leave the
+    halls. The pulse code consumes a standing pulse at `nearL` only
+    on the 10 s retreat tick (g295/g301), moving them to `farL` — and
+    at `farL` a pulse moves them back to `nearL` (g294/g300). There is
+    no roll path out of the halls from `nearL`/`farL`. And g447's
+    clear is `bonnie !== 'nearL' && bonnie !== 'farL'`
+    (sim-fnaf4.ts:583-585) — `farL` still counts as a hall, so AV7
+    survives even a mid-turn retreat. The only hall-exit paths (flash
+    g68/g84, door dismiss g342) need the player at a door, impossible
+    mid bed-turn. So no AI roll during the turn can clear Bonnie's
+    AV7. (Side note: the fnaf4.ts ROLLS doc lists `in closet AV5 <>
+    2` as a Bonnie/Chica roll gate, but the sim's implemented gate is
+    listening/door-shut/interlock only — the conclusion holds under
+    either reading, since even an ungated roll can't leave the halls.)
+  - Fredbear: the roll action is hard-gated on position —
+    `fbPulse = draw <= level && fredbear !== 'closet' &&
+    fredbear !== 'bed' && fredbear !== 'hallL' &&
+    fredbear !== 'hallR'` (sim-fnaf4.ts:613-616), and the g639-g642
+    teleport coin carries the same gates. Parked on the bed, no roll
+    or teleport can move him. Only the bed-view bounce g526/g527
+    (already documented above) can counter him.
+  - Chica: immune as before (no AV7 clear exists).
+  - Net: the bedroom attack is GUARANTEED against AI interference
+    during the turn; the only counters are the player's own inputs
+    (hall flash / bed view), which the turn animation likely locks.
+    The 10:35 "highly likely, not guaranteed" is upgraded to
+    "guaranteed vs AI, counterable only by player input during the
+    turn". No bridge change.
+- **Foxy, ~1 s window — QUANTIFIED same run:** the bleed is
+  `foxyDecay: new Every(1000)` (sim-fnaf4.ts:220) — exactly 1 AV2 per
+  1000 ms, only while `atCloset && closetShut`. The turn is 667 ms,
+  so at most ONE bleed tick can land inside it, and only if the
+  player is already at the closet holding it shut at drop time
+  (tick-phase chance ≈ 667/1000 ≈ 67% in that case, 0% otherwise).
+  `foxyGotYou` is re-derived every frame from AV2 >= 10 (g282/g283),
+  so the turn-end read sees the bled value. No per-frame "standing
+  anywhere with `foxy got you`" kill — it fires only on arrival at a
+  non-hub station or a bed-turn finish, so a player parked at the hub
+  survives until they move.
 - Freddy's defuse (g465: counter < 80 AND Fredbear AI = 0) was already
   documented above and re-confirmed verbatim.
 

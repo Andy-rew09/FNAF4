@@ -1,0 +1,74 @@
+# FNAF 4 radar hack — map from FNAF 2
+
+User-confirmed FNAF 2 hack (sussygamedeveloper/FNAF2):
+- Constant radar on the right side of the screen, always visible during a night
+- Each animatronic has a tile
+- Hold and drag a tile to a room, release to move that animatronic there
+
+## FNAF 2 -> FNAF 4 mapping
+
+### Tiles (right-side radar)
+FNAF 2: Toy Freddy, Toy Bonnie, Toy Chica, Mangle, Balloon Boy, Puppet,
+Withered Freddy, Withered Bonnie, Withered Chica, Withered Foxy, Golden Freddy
+
+FNAF 4:
+- Nightmare Freddy
+- Nightmare Bonnie
+- Nightmare Chica
+- Nightmare Foxy
+- Nightmare Fredbear
+- Nightmare
+- Plushtrap
+
+### Destinations
+FNAF 2: Show Stage, Party Room 1-4, Main Hall, Left/Right Air Vent,
+Parts/Service, Game Area, Prize Corner, Kid's Cove, Office
+
+FNAF 4 (house, no cameras):
+- left-door
+- right-door
+- closet
+- bed
+- left-hall
+- right-hall
+- bedroom (you — dragging here should trigger an attack / jumpscare,
+  same as dragging Golden Freddy to the office in FNAF 2)
+
+### Interaction
+- Hold: press and hold a tile (mouse or touch)
+- Drag: move it over the house map
+- Release: drop on a location to move that animatronic there
+- No click-then-click, no opening a separate map screen
+
+## Status 2026-11-29 ~02:13 EST
+- Private repo Andy-rew09/FNAF4 has the irv77 hd_fnaf `4/` port files plus
+  radar.js v2, radar.css, index.html wired to load them. Radar panel +
+  hold-and-drag works in the HTML overlay.
+- Ralph decompiled the game on his PC with NebulaFD (september_2026_update):
+  - CTFAK 2.0 prebuilt download failed — fork Actions page has 0 workflow runs, no artifact.
+  - NebulaFD downloaded to his Downloads, extracted, ran Nebula.exe.
+  - CCN reader on `fnaf 4.cch` crashed: "Unable to read beyond the end of the stream" at CCNPackageData.Read line 81 — HTML5 .cch is not a standard CCN file.
+  - Open File Structure reader failed with a file-lock error (stale Nebula holding the file).
+  - Auto-Detect then succeeded: "Reading finished in 2.7331744 seconds", MFA Parser finished in 2.6792967 seconds.
+  - Output: `FiveNights4-90.mfa` (over 100MB — too large for GitHub, do NOT commit it; GitHub Desktop warns >100MB).
+  - Ralph uploaded it to Google Drive: https://drive.google.com/file/d/1qqitNV8AWKa9PseYBP08Bm1qvEWZNzBX/view?usp=sharing
+  - A cloud-browser download of that .mfa was started 02:10 EST, stuck on Google's virus-scan warning page; "Download anyway" was re-sent 02:13 EST. Awaiting the finished file in ~/workspace/browser_downloads/.
+- Ralph is downloading Clickteam Fusion 2.5 Free Edition. Free can open the .mfa and view events, but CANNOT export HTML5 — that needs Developer + HTML5 exporter.
+- Ralph's rule (2026-11-29): for FNAF 4, Ralph uploads files himself; Muse tells him what to upload and sorts after, no Muse downloads. Do not start new downloads of game files.
+- A 15-min cron `fnaf4-radar-hack-work` (goal:fnaf-4-radar-hack-port) continues this work while Ralph sleeps, and MUST disable itself once the radar drag actually moves animatronics in the port, is verified, and is uploaded — or if permanently blocked.
+
+## How the real game hook works (still to do)
+The radar overlay in this folder is clean, standalone code. It fires
+`window.__fnaf4RadarMove = { animatronic, location, time }` and a
+`fnaf4-radar-move` CustomEvent on drop.
+
+To make it move animatronics in the real Clickteam HTML5 port, that event
+must be wired to the game's location variable for that animatronic.
+That lives in the game's .cch / decompiled .mfa events, not in the generic
+Runtime.js engine. Runtime.js contains no "hack" / "radar" string — the
+FNAF 2 hack is in the game data, not the engine.
+
+Next: once FiveNights4-90.mfa is in the workspace, run `inspect_mfa.py`
+(plain-text string extraction only, runs nothing) to find each Nightmare
+animatronic's object name and location/movement variable in the .mfa,
+then work out the exact Fusion Event Editor edit for each drag destination.

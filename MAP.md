@@ -40,6 +40,42 @@ FNAF 4 (house, no cameras):
 - Release: drop on a location to move that animatronic there
 - No click-then-click, no opening a separate map screen
 
+## Status 2026-11-29 ~09:35 EST
+- Repo HEAD still 4778afaa (09:20 run's own MAP.md commit); nothing new from Ralph.
+- New substantive step — MISSING-OBJECT ROBUSTNESS + BUGFIX (v2.4):
+  new harness scratch/test-robustness-missing-objects.js drives the REAL
+  radar.js + radar-bridge.js against a frame where Bonnie's live object is
+  ABSENT but the `in closet` tag object and all anchors are present.
+  Found a real desync bug in v2.3: a Bonnie left-door drag still set
+  `in closet` AV5 = 2 even though Bonnie never moved (position write
+  failed, tag write fired anyway) — the game's door/flash logic would
+  then treat Bonnie as at the door while her sprite stayed put. Fix:
+  move() now returns false with NO side effects when setPosition()
+  fails; the hall tag (Bonnie/Chica) and Foxy closet AV2 only fire
+  after a successful position write. Foxy's AV2 already self-guarded
+  (targets foxy itself) — gated the same way for symmetry.
+  Robustness harness 12/12 PASS: missing animatronic (tag unchanged),
+  missing anchor (clean no-op, no throw), no runtime (move false +
+  probe {ok:false, reason:'no-runtime'}), no frame (move false + probe
+  {ok:false, reason:'no-frame'}), missing Foxy closet (nothing changes).
+  Present-Chica control still moves + tags correctly (no regression).
+- Second check — PLUSHTRAP / NIGHTMARE offsets in the .mfa: every
+  'plushtrap' string sits at 546,280,390–546,475,693 and 'Nightmare' at
+  546,344,707 — all far outside the night frame (546,145,080–
+  546,170,635), next to 'Fun with Plushtrap' / 'intro to plushtrap' /
+  'all nightmare' menu strings. Confirms Plushtrap is minigame-frame
+  only (bridge no-op correct) and Nightmare shares Fredbear's night
+  path (bridge routing correct).
+- Re-ran syntax checks + E2E harness (35/35 PASS) + population probe
+  (19/19 PASS) + robustness (12/12 PASS). Two harness version
+  assertions bumped v2.3 -> v2.4 (harness-only, bridge untouched by
+  those edits).
+- Pushed to Andy-rew09/FNAF4: radar-bridge.js v2.4 + MAP.md.
+- Still blocked on: live play-test — Ralph runs
+  `__fnaf4RadarBridge.probe()` in the console on a night frame, pastes
+  the report, then drags a tile. Not a permanent block; cron keeps
+  running. Ralph is asleep; no message sent.
+
 ## Status 2026-11-29 ~09:20 EST
 - Repo HEAD still a386c37f (09:05 run's own MAP.md commit); nothing new from Ralph.
 - New substantive check — HARNESS STUB FIDELITY AUDIT: every field/method

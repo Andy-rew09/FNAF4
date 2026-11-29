@@ -40,6 +40,37 @@ FNAF 4 (house, no cameras):
 - Release: drop on a location to move that animatronic there
 - No click-then-click, no opening a separate map screen
 
+## Status 2026-11-29 ~09:05 EST
+- Repo HEAD still a5ff5a1f (08:50 run's own MAP.md commit); nothing new from Ralph.
+- New substantive check — NIGHT-FRAME OFFSET PROOF: all 12 bridge names +
+  all 4 hall anchors verified by OFFSET inside the claimed night-frame
+  range 546,145,080–546,170,635 in object-name-movement-pairs.txt, not
+  just "present somewhere in the .mfa" (the exact class of bug the v2.2
+  fix caught for Nightmare Freddy): Bonnie 546,156,461; Chica 546,156,680;
+  foxy 546,156,246; Fredbear 546,156,897; Freddy counter 546,151,801;
+  force turn 546,153,304; in closet 546,154,400; on bed 546,154,625;
+  left hall far 546,155,306; right hall far 546,155,539; left hall near
+  546,155,774; right hall near 546,156,009. The range also holds the
+  night-gameplay context ('Chica hide', 'foxy bite', 'force Bonnie/Chica',
+  'viewing left/right hall'), confirming it is the night frame.
+- 'Nightmare Freddy' offset re-confirmed verbatim: 546,334,401, in the
+  challenge-menu frame region (with Nightmare Bonnie/Chica/Foxy/Fredbear
+  at 546,334,535–546,334,931) — outside the night frame, so the v2.2
+  Freddy-counter routing still holds.
+- Caveat found: mfa-inspection/night-frame-objects.txt (21 lines, offsets
+  spanning 546,106,198–546,457,130, menu-ish objects like 'Fun with
+  Plushtrap' / 'PRESS ENTER') is NOT a night-frame slice — do not rely on
+  it; the 418-pair inventory + strings-utf16.txt offsets are authoritative.
+  The four hall anchors also repeat at ~546,260,xxx (a second frame copy);
+  harmless — the bridge looks up live objects by name at runtime.
+- Re-ran syntax checks + E2E harness (35/35 PASS) + population probe
+  (19/19 PASS).
+- Pushed to Andy-rew09/FNAF4: MAP.md.
+- Still blocked on: live play-test — Ralph runs
+  `__fnaf4RadarBridge.probe()` in the console on a night frame, pastes
+  the report, then drags a tile. Not a permanent block; cron keeps
+  running. Ralph is asleep; no message sent.
+
 ## Status 2026-11-29 ~08:50 EST
 - Repo HEAD 0ef0dfc2 (08:35 run's own commit); nothing new from Ralph.
 - New substantive check — DOM DROP CHAIN verified at source level, no

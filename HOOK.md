@@ -458,14 +458,32 @@ possible thing (park + flag + force turn in one synchronous write):
   her AV6. No group touches her AV7. Once the bridge sets it, the
   Chica bedroom attack cannot be countered by leaving the halls or
   flashing the hall — the most robust of the three bedroom attacks.
-- **Bonnie, one-frame window:** step order in a frame is stepBedroom
-  *before* stepForcedTurn. If the player is flashing the left hall in
-  the exact frame after the drop, g485 clears AV7 before g589's turn
-  begins, and the turn resolves as the g374 clean exit. The turn itself
-  can't be interrupted this way (no hall view mid-turn).
-- **Fredbear, one-frame window:** if the player is viewing the bed at
-  drag time, g526/g527 bounces him off the bed the next frame, then
-  g554/g555 clears AV6 before the fredcheck resolves — clean exit.
+- **Bonnie, ~40-frame window (CORRECTED 2026-11-29 ~10:35 EST — the
+  10:20 run's "one-frame" claim was wrong):** the kill flag is NOT read
+  at drop time. `resolveBedTurn()` (sim-fnaf4.ts:289-298) reads
+  `bonnieAV7` only when the turn finishes, and the turn lasts
+  `TURN_MS = WALK_MS.fromBed = 667 ms` → 40 frames at 60 fps. `step()`
+  runs `stepBedroom` every frame of those 40, and g485 clears AV7 on
+  ANY frame the left hall is flashed — so the counter-play window is
+  the whole turn, not one frame. (Practical caveat: in the real game
+  the turn animation likely locks flashlight input, which would shrink
+  the usable window back toward the first frame — untestable
+  statically, flagged for the live play-test.)
+- **Fredbear, ~40-frame window (CORRECTED same run, same reason):**
+  the fredcheck resolves in `stepFredbear` g558/g560 in the frame
+  AFTER `resolveBedTurn` sets it, and it reads `fbAv6 >= 10`
+  (`fredcheckAt`, fnaf4.ts:297). A bed view on ANY frame during the
+  40-frame turn bounces him off the bed via g526/g527, and g554/g555
+  clears AV6 the next frame — clean exit. Same input-lock caveat as
+  Bonnie.
+- **Residual AI-roll risk (new, no code change):** during the 40-frame
+  turn an AI roll (g284/g285, every 5 s vs Random(20)) could walk
+  Bonnie off `nearL` or Fredbear off the bed, letting g447 / g554
+  clear the flag before resolution. Low probability (one 5 s roll
+  window vs a 0.67 s turn, and the roll must pass), but nonzero — the
+  bedroom attack is highly likely, not guaranteed. Chica is immune:
+  no clear of her AV7 exists anywhere, so her kill survives even a
+  mid-turn walk-off.
 - **Foxy, ~1 s window:** if the player is holding the closet shut at
   drag time, g273 bleeds AV2 10 → 9 in about a second and `foxy got
   you` clears before any arrival (g101–g103) or bed-turn (g438).

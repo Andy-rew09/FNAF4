@@ -457,6 +457,32 @@ the Foxy bedroom kill immediate and unconditional, matching the other
 four attacks. Harnesses: E2E 42/42, sequential 27/27, population
 19/19, robustness 19/19 (107/107 total). Still untested live.
 
+**v2.6 follow-up — mid-turn drop + `force turn` value semantics
+(2026-11-29 ~11:20 EST): no hole, no bridge change.** Two things the
+v2.6 fix left open, both read verbatim from `sim-fnaf4.ts` and proven
+by a new frame-order harness (`scratch/test-midturn-drop.js`, local
+only, 11/11 PASS). (1) `stepForcedTurn` (g589) consumes `force turn`
+even when the player is mid-turn (`if (this.forceTurn) {
+this.forceTurn = 0; if (this.turning === 0) { ...beginBedTurn(); } }`),
+so a drop landing mid-turn eats the flag without starting a new turn —
+but the kill still fires: `turning` is set only by `beginBedTurn()`,
+and the sim's frame order runs `stepBedTurn()` (which decrements the
+turn and calls `resolveBedTurn()` at 0) BEFORE `stepForcedTurn()`, so
+the in-progress turn's finish reads the bridge's just-set flags
+(Bonnie/Chica AV7, `foxy got you`, or the g374 clean exit arming
+`fredcheck` for Fredbear's g558/g560 kill). Idle drop → forced turn
+begins and kills at its finish; mid-turn drop → current turn kills at
+its finish; even a drop one frame before the turn ends kills. A
+control (force turn alone, no flags) arms `fredcheck` only and kills
+nobody, proving the kills come from the flags. (2) Value semantics:
+every game write to `force turn` is an assignment `= 1` (g439, g590/
+g591, bed-watch g595), never an increment, and the consumer is a
+truthy test (`if (this.forceTurn)`), never `=== 1` — so the bridge's
+`= 1` is exactly the game's own value, with no stale-accumulation or
+exact-match risk, and the flag is zeroed on consumption so no stale
+turn can fire later. No bridge change; the documented counter-play
+windows (hall flash / bed view during the turn) stand as before.
+
 ### v2.5 citations verified verbatim + counter-play windows (2026-11-29 ~10:20 EST)
 Every group cited for v2.5 was re-checked word-for-word against the
 local solver copy (`reference-fnaf-solver/fnaf4.ts` + `sim-fnaf4.ts`) —

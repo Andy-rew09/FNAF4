@@ -40,6 +40,43 @@ FNAF 4 (house, no cameras):
 - Release: drop on a location to move that animatronic there
 - No click-then-click, no opening a separate map screen
 
+## Status 2026-11-29 ~12:20 EST
+- Repo HEAD was 98bc6ac1 (12:05 run's own MAP.md commit); nothing new from Ralph.
+- New substantive check — EVENTS ACTUALLY REFERENCE ALL 12 BRIDGE OBJECTS
+  + 'FORCE BONNIE/CHICA' FOUND IN THE .MFA: full UTF-16LE scan of the
+  546,476,544-byte .mfa for all 12 bridge names. Every one has exactly
+  one second copy in the event-parameter block 546,258,146–546,263,358,
+  each preceded by the record header `ff ff ff ff <len> 00 00 00 01 00
+  <type> 00 <n> 00 00 80` with type byte 02 for the 8 actives/anchors
+  and 07 for the counters (`Freddy counter`, `force turn`) — the same
+  types the 11:35 object-definition proof found, now corroborated from
+  the event side. The event records also carry Fusion's type label
+  after the name: 'Sprite' for the actives, 'Counter' for the counters
+  (e.g. `Freddy counter\x07 Counter`, `in closet\x06 Sprite`) —
+  independent corroboration of the type-2 = Active/Sprite, type-7 =
+  Counter mapping the bridge's setCounter/setAV split rests on. So the
+  bridge pokes objects the game's own events read/write — not orphans.
+- Second finding — the 'duplicate' bare 'Bonnie' (546,167,350) and
+  'Chica' (546,167,657) inside the night-frame range are EVENT
+  REFERENCES, not duplicate objects: the UTF-16 text immediately
+  before them reads 'force Bonnie' / 'force Chica' — the game's own
+  force-move groups (solver g101–g103, kill-on-arrival), the exact
+  mechanism the park + force-turn attack relies on. This also explains
+  the 418-pair inventory showing exactly one object each. Same for
+  'foxy on' (546,169,340, preceded by event text). 'foxy bite',
+  'foxy got you', 'foxy danger' are real night-frame trigger objects,
+  matching the solver sim's flag objects; 'foxyrun1'/'foxyrun3' are
+  animation/sound names in an earlier frame region, irrelevant. No
+  bridge change.
+- Harnesses re-run, all green: E2E 42/42, sequential 27/27, population
+  19/19, robustness 19/19, mid-turn 11/11. Total 118/118, 0 FAIL.
+  Syntax checks OK.
+- Pushed to Andy-rew09/FNAF4: MAP.md.
+- Still blocked on: live play-test — Ralph runs
+  `__fnaf4RadarBridge.probe()` in the console on a night frame, pastes
+  the report, then drags a tile. Not a permanent block; cron keeps
+  running. Ralph is asleep; no message sent.
+
 ## Status 2026-11-29 ~12:05 EST
 - Repo HEAD a8c06977 (11:50 run's own MAP.md commit); nothing new from Ralph.
 - New substantive check — COUNTER WRITES CANNOT BE REVERTED PER-FRAME +

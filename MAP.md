@@ -40,7 +40,14 @@ FNAF 4 (house, no cameras):
 - Release: drop on a location to move that animatronic there
 - No click-then-click, no opening a separate map screen
 
-## Status 2026-11-29 ~02:35 EST
+## Status 2026-11-29 ~04:10 EST
+- NEW: direct runtime-poke path drafted — `radar-bridge.js` (probe + move,
+  listens to the `fnaf4-radar-move` event radar.js already fires) and a
+  one-line index.html change to keep `window.__fnaf4Runtime`. If the poke
+  works in a live play-test, NO .mfa edit and NO Fusion Developer re-export
+  is needed. Draft only: syntax-checked, never run in the game; needs
+  Ralph (or a future run) to run `__fnaf4RadarBridge.probe()` in the console
+  on a night frame and paste the report. See HOOK.md "Direct runtime poke".
 - The .mfa finished downloading 02:14 EST (546,476,544 bytes, valid `MFU2`
   header) and now lives at `~/workspace/fnaf4-radar-hack/mfa/FiveNights4-90.mfa`.
   (The earlier `mfa/` copy was a 2.4 KB Google Drive virus-scan warning page —

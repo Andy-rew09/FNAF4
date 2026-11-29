@@ -301,3 +301,20 @@ Global-value actions ARE in this runtime. The bridge is NOT blocked by
 Runtime.js; the remaining block is still the .mfa edit + HTML5 re-export
 (Fusion Developer + exporter), as above.
 
+## Correction to the correction, 2026-11-29 ~03:35 EST
+The 03:20 run's follow-up check was right in substance, and the
+correction above was too hasty: `ACT_SETVARG` is *referenced* 5 times
+in `R.create` (`k=new ACT_SETVARG`), but it is *never defined* in
+`src/Runtime.js` — 0× `function ACT_SETVARG`, 0× `ACT_SETVARG =`.
+Same for `EXP_VARGLO` (1 reference, 0 definitions) and
+`CND_COMPAREGCONST_*` (2 references each, 0 definitions).
+158 distinct `ACT_*` names are referenced, none defined; only the dummy
+`da` class is defined. So with *this* Runtime.js, instantiating a
+Set Global Value action would throw ReferenceError.
+Practical consequence: do NOT rely on global values (`RadarMove` /
+`RadarTarget`) with the current port runtime. Prefer a bridge that
+writes object alterable values / counters directly (the AV5/AV2/AV6 /
+`Freddy counter` paths in the tables above), or rely on a fresh
+Fusion Developer HTML5 re-export, which ships a full runtime with
+those classes defined. The .mfa edit + re-export block remains.
+

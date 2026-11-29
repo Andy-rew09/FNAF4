@@ -16,8 +16,12 @@ across all frames). Every object in the frame has a movement named
 `Fredbear AI` (offsets 546,157,120–546,158,318).
 
 **Animatronic objects** — `foxy`, `Bonnie`, `Chica`, `Fredbear`
-(offsets 546,156,246–546,156,897; Freddy's own object is the `Nightmare
-Freddy` sprite named elsewhere in the frame).
+(offsets 546,156,246–546,156,897). Freddy has NO sprite object on the
+night frame: `Nightmare Freddy` occurs exactly once in the whole .mfa,
+in the challenge-menu frame (offset 546,334,401, beside `select3` /
+`beat 8` / `any cheats?`), not the night frame. His night-frame state
+is the `Freddy counter` object. (Corrected 2026-11-29 ~04:50 EST;
+bridge v2.2 sets Freddy's object to null accordingly.)
 
 **Location anchor objects** (the game moves animatronics between these):
 `living room left`, `living room center`, `living room right`, `kitchen`,
@@ -68,6 +72,11 @@ Original build path in the file:
 - `Nightmare Fredbear`
 - `Plushtrap`
 - `Nightmare` (the Nightmare animatronic / Nightmare mode)
+
+Note (2026-11-29 ~04:50 EST): the `Nightmare *` names above live in the
+challenge-menu frame (offsets ~546,334,401–546,335,071), NOT the night
+frame — only `Bonnie`, `Chica`, `foxy`, `Fredbear` are animatronic
+objects on a night. The bridge probes only night-frame names (v2.2).
 
 ## AI controller objects
 - `Freddy AI`
@@ -385,6 +394,28 @@ Why it might work:
   `left hall near`, `Freddy counter`, `force turn` — strings that survive
   in the loaded .cch data), so it does not depend on the minified field
   names. `probe()` dumps the paths + sibling structure for each hit.
+
+### v2.2: Freddy has no night-frame object (04:50 EST, harness-verified, still untested live)
+Cross-checking every name the bridge looks up against the night-frame
+object inventory (`mfa-inspection/object-name-movement-pairs.txt`, 418
+pairs) found one bad assumption: `Nightmare Freddy` has 0 hits in the
+night frame. It occurs exactly once in the whole .mfa, at offset
+546,334,401 in the challenge-menu frame (next to `Nightmare Bonnie` /
+`Chica` / `Foxy` / `Fredbear` / `Plushtrap` selectable icons, `select3`,
+`beat 8`, `any cheats?`). So probe() would always report it missing on
+a night, and — worse — with `object: null` the old move() order (guard
+before bedroom branch) would have made Freddy's bedroom attack a no-op.
+v2.2 sets Freddy's `object` to null (his only night-frame handle is the
+`Freddy counter` object, already probed separately) and moves the
+bedroom-attack branch before the no-object guard, with an explicit
+no-attack no-op for Plushtrap so the reorder can't report a false
+"writes applied". All other bridge names verified present in the night
+frame (1 hit each): `Bonnie`, `Chica`, `foxy`, `Fredbear`, `in closet`,
+`on bed`, `left hall near`, `right hall near`, `left hall far`,
+`right hall far`, `force turn`, `Freddy counter`. Verified with the
+stubbed-runtime harness (`scratch/test-bridge-v2.2.js`): 11/11 pass —
+the v2.1 8 plus probe() never looks for `Nightmare Freddy`, Plushtrap
+bedroom no-op, Freddy positional no-op. Still untested in the live game.
 
 ### v2.1: drag-name bugfix (04:35 EST, harness-verified, still untested live)
 v2 had a wiring bug that would have made every drag a no-op: radar.js

@@ -1,4 +1,4 @@
-// radar-bridge.js — FNAF 4 radar: direct runtime poke (v2)
+// radar-bridge.js — FNAF 4 radar: direct runtime poke (v2.2)
 // ---------------------------------------------------------------------------
 // Purpose: make a radar drag actually move an animatronic in the live HTML5
 // port WITHOUT editing the .mfa and WITHOUT a Fusion re-export.
@@ -17,6 +17,15 @@
 // that fires Fusion "Set Global Value" actions would throw. Writing the
 // live object's fields directly sidesteps the action system entirely.
 //
+// STATUS 2026-11-29 ~04:50 EST: v2.2. Freddy's object was 'Nightmare
+// Freddy', but that name exists ONLY in the challenge-menu frame
+// (.mfa offset 546,334,401, next to 'select3' / 'beat 8' / 'any
+// cheats?') — the night frame has no 'Nightmare Freddy' object at all
+// (0 hits in the night-frame object inventory). probe() would always
+// list it missing, and with object: null the bedroom branch had to move
+// before the no-object guard or Freddy's counter=80 attack would no-op.
+// Freddy now has object: null; his only night-frame handle is the
+// 'Freddy counter' object, which is already probed separately.
 // STATUS 2026-11-29 ~04:35 EST: v2.1. Fixes a v2 wiring bug — radar.js
 // fires drops with display names ('Nightmare Bonnie') but move() looked
 // up short keys ('bonnie'), so every drag no-op'd. v2.1 normalizes names
@@ -70,7 +79,13 @@
 
     // Object names in the night frame (verified present in FiveNights4-90.mfa).
     var ANIMATRONICS = {
-        freddy:   { object: 'Nightmare Freddy', counterObject: 'Freddy counter' },
+        // v2.2: freddy has NO position object on the night frame — the
+        // string 'Nightmare Freddy' occurs once in the whole .mfa, in the
+        // challenge-menu frame (offset 546,334,401). His night-frame
+        // state is the 'Freddy counter' object (see ATTACKS); keep
+        // object: null so probe() stops reporting a name that can never
+        // be found on a night, and move() routes him via the counter.
+        freddy:   { object: null, counterObject: 'Freddy counter' },
         bonnie:   { object: 'Bonnie' },
         chica:    { object: 'Chica' },
         foxy:     { object: 'foxy' },
@@ -217,7 +232,7 @@
         });
         var map = liveObjects();
         var report = {
-            ok: true, version: 'v2.1-2026-11-29',
+            ok: true, version: 'v2.2-2026-11-29',
             frameObjects: fr.H.length, liveCount: fr.yb,
             found: {}, missing: []
         };
@@ -313,16 +328,27 @@
         log('move request: ' + animatronic + ' -> ' + destination);
         if (!runtime()) { log('move aborted: no runtime instance'); return false; }
         if (!frame()) { log('move aborted: no current frame — start a night first'); return false; }
-        if (!ANIMATRONICS[animatronic] || !ANIMATRONICS[animatronic].object) {
-            log('move no-op: ' + animatronic + ' has no night-frame object');
+        if (!ANIMATRONICS[animatronic]) {
+            log('move no-op: unknown animatronic ' + animatronic);
             return false;
         }
+        // v2.2: bedroom attacks run BEFORE the no-object guard — Freddy
+        // has no position object (object: null) but his counter=80
+        // attack must still fire; Plushtrap has no attack either way.
         if (destination === 'bedroom') {
             var steps = ATTACKS[animatronic] || [];
+            if (!steps.length) {
+                log('move no-op: ' + animatronic + ' has no bedroom attack');
+                return false;
+            }
             var ok = true;
             steps.forEach(function (s) { if (!applyWrite(s)) ok = false; });
             log('bedroom attack for ' + animatronic + ': ' + (ok ? 'writes applied' : 'SOME WRITES FAILED — see log'));
             return ok;
+        }
+        if (!ANIMATRONICS[animatronic].object) {
+            log('move no-op: ' + animatronic + ' has no night-frame object');
+            return false;
         }
         var anchor = ANCHORS[destination];
         if (!anchor) { log('unknown destination: ' + destination); return false; }
@@ -362,7 +388,7 @@
         probe: probe, move: move, liveRecord: liveRecord,
         liveObjects: liveObjects, setAV: setAV, getAV: getAV,
         setPosition: setPosition, setCounter: setCounter,
-        version: 'v2.1-2026-11-29'
+        version: 'v2.2-2026-11-29'
     };
-    log('radar-bridge loaded (v2.1). Run __fnaf4RadarBridge.probe() on a night, then drag a tile.');
+    log('radar-bridge loaded (v2.2). Run __fnaf4RadarBridge.probe() on a night, then drag a tile.');
 })();

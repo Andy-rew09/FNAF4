@@ -4,6 +4,50 @@ Source: Ralph's NebulaFD decompile, `FiveNights4-90.mfa`, 522 MB (546,476,544 by
 Inspected 2026-11-29 ~02:15 EST by plain-text string extraction only
 (`inspect_mfa.py` in this repo). Nothing was run or executed.
 
+## Night-frame object inventory (added 2026-11-29 ~02:20 EST)
+
+The night frame's objects sit as one contiguous run of
+`name` + `Movement #0` pairs at offsets 546,145,080–546,170,635
+(full list in `mfa-inspection/object-name-movement-pairs.txt`, 418 pairs
+across all frames). Every object in the frame has a movement named
+`Movement #0`, so each pair is one object. The night frame contains:
+
+**AI controllers** — `Freddy AI`, `Bonnie AI`, `Chica AI`, `Foxy AI`,
+`Fredbear AI` (offsets 546,157,120–546,158,318).
+
+**Animatronic objects** — `foxy`, `Bonnie`, `Chica`, `Fredbear`
+(offsets 546,156,246–546,156,897; Freddy's own object is the `Nightmare
+Freddy` sprite named elsewhere in the frame).
+
+**Location anchor objects** (the game moves animatronics between these):
+`living room left`, `living room center`, `living room right`, `kitchen`,
+`left hall far`, `right hall far`, `left hall near`, `right hall near`,
+`in closet`, `on bed`, `dark left`, `dark center`, `dark right`,
+`left start`, `right start`, `viewing left hall`, `viewing right hall`,
+`viewing bed`, `viewing closet`, `left door shut`, `right door shut`.
+
+**State counters / flags** (these hold the AI's current stage):
+`Freddy counter`, `what side`, `fredcheck`, `force turn`,
+`listening mode`, `hour`, `random`, `bonnie danger`, `chica danger`,
+`foxy danger`, `freddy danger`, `fredbear danger`, `total danger`,
+`force Bonnie`, `force Chica`.
+
+**Attack triggers** — `freddy bedroom attack`, `bonnie bedroom attack`,
+`foxy bite`, `cupcake attack`, `fredbear scare`, `foxy got you`,
+`got you`, plus `bonnie hide`, `Chica hide`, `1leave` / `2leave` /
+`3leave`, `follow`, `run to left` / `run to right` / `run to center` /
+`run back`, `reset`, `anchor create 1`.
+
+**What string inspection cannot give:** which alterable value / counter
+index inside each `* AI` object holds its current location. That number
+lives in the binary event chunk, not in any string. Two ways to read it:
+1. Open the .mfa in Clickteam Fusion 2.5 (Free edition can view events)
+   and look at the events for each `* AI` object — the condition that
+   compares its value to a stage number is the variable. This is the
+   practical route.
+2. An MFA event parser (e.g. mmfparser — not on PyPI, would need its
+   GitHub source; not attempted this run).
+
 ## Key result
 Animatronic names are NOT plain ASCII in the .mfa — they are UTF-16LE.
 ASCII scan: Nightmare / Freddy / Bonnie / Chica / Foxy / Fredbear /

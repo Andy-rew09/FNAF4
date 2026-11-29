@@ -17,6 +17,11 @@
 // that fires Fusion "Set Global Value" actions would throw. Writing the
 // live object's fields directly sidesteps the action system entirely.
 //
+// STATUS 2026-11-29 ~04:35 EST: v2.1. Fixes a v2 wiring bug — radar.js
+// fires drops with display names ('Nightmare Bonnie') but move() looked
+// up short keys ('bonnie'), so every drag no-op'd. v2.1 normalizes names
+// (NAME_ALIASES) and is harness-verified 8/8 on a stubbed runtime
+// (scratch/test-bridge-v2.1.js). Still untested in the live game.
 // STATUS 2026-11-29 ~04:20 EST: v2. The field paths below are NO LONGER
 // GUESSED — they were verified by static analysis of the port's own
 // src/Runtime.js (324,336 B, Clickteam Fusion HTML5 Exporter Build 291.2),
@@ -111,6 +116,27 @@
                    { object: FORCE_TURN_OBJECT, kind: 'counter', value: 1 }]
     };
 
+    // radar.js fires the drop event with the tile's display name
+    // ('Nightmare Bonnie', 'Nightmare', 'Plushtrap', ...); the bridge's
+    // tables use short keys ('bonnie', 'nightmare', ...). Normalize here
+    // so a real drag and a console call move('bonnie', ...) both work.
+    // BUGFIX 2026-11-29 ~04:35 EST: before this map, every drag no-op'd —
+    // ANIMATRONICS['nightmare bonnie'] is undefined, so move() returned
+    // false on every tile drop. Caught by cross-checking radar.js event
+    // payloads against move()'s lookup (no live test yet).
+    var NAME_ALIASES = {
+        'nightmare freddy': 'freddy', 'nightmare bonnie': 'bonnie',
+        'nightmare chica': 'chica', 'nightmare foxy': 'foxy',
+        'nightmare fredbear': 'fredbear', 'nightmare': 'nightmare',
+        'plushtrap': 'plushtrap',
+        'freddy': 'freddy', 'bonnie': 'bonnie', 'chica': 'chica',
+        'foxy': 'foxy', 'fredbear': 'fredbear'
+    };
+    function normalizeName(name) {
+        var n = (name || '').toLowerCase().replace(/\s+/g, ' ').trim();
+        return NAME_ALIASES[n] || n;
+    }
+
     var cache = { byName: {}, scannedFrame: null };
 
     function log() {
@@ -191,7 +217,7 @@
         });
         var map = liveObjects();
         var report = {
-            ok: true, version: 'v2-2026-11-29',
+            ok: true, version: 'v2.1-2026-11-29',
             frameObjects: fr.H.length, liveCount: fr.yb,
             found: {}, missing: []
         };
@@ -282,7 +308,7 @@
 
     // --- the move ------------------------------------------------------------
     function move(animatronic, destination) {
-        animatronic = (animatronic || '').toLowerCase();
+        animatronic = normalizeName(animatronic);
         destination = (destination || '').toLowerCase();
         log('move request: ' + animatronic + ' -> ' + destination);
         if (!runtime()) { log('move aborted: no runtime instance'); return false; }
@@ -336,7 +362,7 @@
         probe: probe, move: move, liveRecord: liveRecord,
         liveObjects: liveObjects, setAV: setAV, getAV: getAV,
         setPosition: setPosition, setCounter: setCounter,
-        version: 'v2-2026-11-29'
+        version: 'v2.1-2026-11-29'
     };
-    log('radar-bridge loaded (v2). Run __fnaf4RadarBridge.probe() on a night, then drag a tile.');
+    log('radar-bridge loaded (v2.1). Run __fnaf4RadarBridge.probe() on a night, then drag a tile.');
 })();

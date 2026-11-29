@@ -40,6 +40,47 @@ FNAF 4 (house, no cameras):
 - Release: drop on a location to move that animatronic there
 - No click-then-click, no opening a separate map screen
 
+## Status 2026-11-29 ~12:05 EST
+- Repo HEAD a8c06977 (11:50 run's own MAP.md commit); nothing new from Ralph.
+- New substantive check — COUNTER WRITES CANNOT BE REVERTED PER-FRAME +
+  NAME-CASE PROOF: the bridge header claimed setCounter() "bypasses the
+  min/max clamp in `kn`" but never proved no per-frame code touches
+  `.pa`. Now proven verbatim from the port's shipped src/Runtime.js.
+  The object factory switch reads `case 7: k = new aa` — type 7
+  (Counter, proven from the .mfa 11:35 run) instantiates class `aa`,
+  whose `handle()` is just `this.D.handle(); this.b.L &&
+  (this.b.L = !1)` — it never reads or writes `pa`. The only clamp is
+  `kn(a)` (`a < nb -> nb, a > Kc -> Kc`), called ONLY by the
+  add/subtract actions (CG/DG) and set-min/max (gP/fP) — all game-event
+  actions, never per-frame. So a bridge write of `Freddy counter` = 80
+  or `force turn` = 1 persists until a game event itself consumes it
+  (g589 / the black-flash arm), exactly as the sim models. The two
+  `handle()` variants that DO overwrite `pa` every frame from a global
+  value/string (`cA()[Zk-1]` / `Yz()[Zk-1]`) belong to classes `md`
+  (factory case 5) and `nd` (case 6) — different object types, not
+  counters; `cA()`/`Yz()` resolve to the global values/strings arrays.
+  No bridge change.
+- Second check — NAME CASE, BYTE-EXACT: all 12 bridge names re-found
+  as exact UTF-16LE strings inside the night-frame range
+  546,145,080–546,170,635, with the bridge's exact casing ('foxy'
+  lowercase, 'Bonnie'/'Chica'/'Fredbear' capitalised). The apparent
+  case-variant hits were prefixes of longer names, not duplicates:
+  'Foxy' = 'Foxy AI' (546,157,120), 'bonnie' = 'bonnie hide'
+  (546,145,841), 'chica' = 'chica danger' (546,163,377), 'fredbear' =
+  'fredbear scare' (546,149,877). The 418-pair inventory confirms
+  each bridge name is exactly one object ('foxy' 546,156,246,
+  'Bonnie' 546,156,461, 'Chica' 546,156,680, 'Fredbear' 546,156,897),
+  so probe()'s exact-match lookup has no duplicate-name ambiguity.
+  No bridge change.
+- Harnesses re-run, all green: E2E 42/42, sequential 27/27, population
+  19/19, robustness 19/19, mid-turn 11/11. Total 118/118, 0 FAIL.
+  Syntax checks OK.
+- Pushed to Andy-rew09/FNAF4: MAP.md.
+- Still blocked on: live play-test — Ralph runs
+  `__fnaf4RadarBridge.probe()` in the console on a night frame, pastes
+  the report, then drags a tile. Not a permanent block; cron keeps
+  running. Ralph is asleep; no message sent.
+
 ## Status 2026-11-29 ~11:50 EST
 - Repo HEAD 741e5088 (11:35 run's own MAP.md commit, "force turn is a
   Counter, object-type proof"); nothing new from Ralph.

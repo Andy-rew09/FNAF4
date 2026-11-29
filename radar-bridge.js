@@ -1,4 +1,4 @@
-// radar-bridge.js — FNAF 4 radar: direct runtime poke (DRAFT, UNTESTED)
+// radar-bridge.js — FNAF 4 radar: direct runtime poke (v2)
 // ---------------------------------------------------------------------------
 // Purpose: make a radar drag actually move an animatronic in the live HTML5
 // port WITHOUT editing the .mfa and WITHOUT a Fusion re-export.
@@ -6,24 +6,51 @@
 // Idea: the port's Runtime.js keeps every live object (Bonnie, Chica, Foxy,
 // Fredbear, the `in closet` tag object, the `Freddy counter`, the location
 // anchors like `left hall near`) in memory with its position + alterable
-// values. The bridge finds those live objects by scanning the runtime
-// instance for their editor names (strings that survive in the loaded .cch
-// data), then writes position + AV slots directly — the same state the
-// game's own events write (see HOOK.md tables). The game's AI keeps running
-// normally afterwards, so a moved animatronic behaves as if it had walked
-// there; the next AI roll may move it again, same as the FNAF 2 hack.
+// values. The bridge finds those live objects and writes position + AV
+// slots directly — the same state the game's own events write (see HOOK.md
+// tables). The game's AI keeps running normally afterwards, so a moved
+// animatronic behaves as if it had walked there; the next AI roll may move
+// it again, same as the FNAF 2 hack.
 //
 // Why this exists: the current port Runtime.js is minified and its action
 // classes (ACT_SETVARG etc.) are referenced but never defined, so a bridge
 // that fires Fusion "Set Global Value" actions would throw. Writing the
 // live object's fields directly sidesteps the action system entirely.
 //
-// STATUS 2026-11-29 ~04:10 EST: DRAFT. The scan/probe logic is written, but
-// the minified property names (which field is x/y, which array is the AV
-// list) are NOT yet confirmed against the live game — they must be, by
-// running probe() in the browser console on the night frame and reading
-// the report. Until then move() only writes through paths the probe has
-// identified with high confidence, and logs everything it does.
+// STATUS 2026-11-29 ~04:20 EST: v2. The field paths below are NO LONGER
+// GUESSED — they were verified by static analysis of the port's own
+// src/Runtime.js (324,336 B, Clickteam Fusion HTML5 Exporter Build 291.2),
+// the same file the port ships. Proof points (all in that file):
+//   - Live objects: the current frame is `app.G`; its object list is
+//     `G.H` (array, nulls possible; `G.yb` = live count). Creation is
+//     `h.ru(...)`, which fills `H[m] = k`.
+//   - Names: each live object carries `Se` (its OI index). The name is
+//     `app.Oc.nk(Se).Qv` — `ed.nk` maps OI -> definition record, and
+//     `Qv` is the editor name string read by `Lb()` (chunk 17477).
+//   - Position: `obj.u` = X, `obj.o` = Y. Proven by the expression
+//     evaluators (`Rc` reads `b.u`, `Qc` reads `b.o`) and the game's own
+//     Set-Position actions (`h.bc` writes `a.u`, `h.cc` writes `a.o`,
+//     then sets `a.b.L = a.b.Pa = true`). The active-object draw method
+//     (`kd.Bb`) renders the sprite at `this.u` / `this.o`, so writing
+//     them moves the sprite on screen.
+//   - Alterable values: `obj.S` is a `Ca` instance; values live in
+//     `obj.S.Sa[N]` (getter `Dq(N)`, strings in `obj.S.re`). Proven by
+//     `Ca.prototype` (`Y` allocates `Sa`/`re`, `Dq`/`dA` read them) and
+//     the AV expression (`Cc` evaluates `b.S.Dq(slot)`).
+//     NOTE: `Ca.BC` (the set-AV method) reads `this.S.Sa`, but a `Ca`
+//     instance has no `.S` field — calling it would throw. The bridge
+//     therefore writes `Sa[slot]` directly (growing with `Ki()` first),
+//     which is what the game's own initial-values loader (`h.gv`) does.
+//   - Counters (`Freddy counter`, `force turn`): value is `obj.pa`.
+//     Proven by the counter expression (`Pc` evaluates `b.pa`) and the
+//     save/load code (`h.gv`: `a.pa = f.value`). Direct write mirrors
+//     the game's own restore path and bypasses the min/max clamp in
+//     `kn` — intentional: the radar attack needs counter = 80 even if
+//     the counter's max is lower.
+// What is STILL untested (needs a live play-test): that `G.H` is
+// populated with these names on the night frame, the anchors' `u`/`o`,
+// and each target's `S.Sa` length. Run `__fnaf4RadarBridge.probe()` in
+// the console on a night and paste the report. Then drag a tile.
 //
 // Setup (index.html): the Runtime instance must be kept:
 //   window.__fnaf4Runtime = new Runtime("MMFCanvas", runtimecanvas);
@@ -84,8 +111,7 @@
                    { object: FORCE_TURN_OBJECT, kind: 'counter', value: 1 }]
     };
 
-    var MAX_DEPTH = 7, MAX_NODES = 30000, MAX_HITS_PER_NAME = 4;
-    var cache = { scanned: false, byName: {}, avPaths: {}, posProps: {} };
+    var cache = { byName: {}, scannedFrame: null };
 
     function log() {
         var args = ['[radar-bridge]'].concat(Array.prototype.slice.call(arguments));
@@ -93,88 +119,52 @@
     }
 
     function runtime() { return window.__fnaf4Runtime || null; }
-
-    // --- generic deep scan -------------------------------------------------
-    // Walks the runtime instance graph looking for exact string values.
-    // Returns { path, container, key } hits; container is the object that
-    // directly holds the string (usually the object-info/definition record,
-    // whose siblings hold the live instance + AV array).
-    function scanForNames(names) {
+    function frame() {
         var rt = runtime();
-        if (!rt) { log('no runtime instance: window.__fnaf4Runtime is not set'); return {}; }
-        var hits = {}, seen = new Set(), nodes = 0;
-        var want = {};
-        names.forEach(function (n) { want[n] = true; });
-        function describe(obj) {
-            var keys = [];
-            try { keys = Object.keys(obj); } catch (e) { return keys; }
-            return keys.slice(0, 40).map(function (k) {
-                var v;
-                try { v = obj[k]; } catch (e) { return k + ':?'; }
-                var t = v === null ? 'null' : Array.isArray(v) ? 'array[' + v.length + ']'
-                    : typeof v;
-                if (typeof v === 'number') t += '=' + v;
-                if (typeof v === 'string') t += '=' + JSON.stringify(v.slice(0, 30));
-                return k + ':' + t;
-            });
-        }
-        function walk(obj, path, depth) {
-            if (!obj || (typeof obj !== 'object' && typeof obj !== 'function')) return;
-            if (seen.has(obj) || nodes++ > MAX_NODES || depth > MAX_DEPTH) return;
-            seen.add(obj);
-            var keys;
-            try { keys = Object.keys(obj); } catch (e) { return; }
-            for (var i = 0; i < keys.length; i++) {
-                var k = keys[i], v;
-                try { v = obj[k]; } catch (e) { continue; }
-                var p = path + '.' + k;
-                if (typeof v === 'string' && want[v]) {
-                    (hits[v] = hits[v] || []).push({
-                        path: p, containerPath: path,
-                        siblings: describe(obj)
-                    });
-                    if (hits[v].length >= MAX_HITS_PER_NAME) continue;
-                }
-                if ((typeof v === 'object' && v !== null) || typeof v === 'function') {
-                    walk(v, p, depth + 1);
-                }
-            }
-        }
-        walk(rt, 'runtime', 0);
-        return hits;
+        return rt && rt.G ? rt.G : null;
     }
 
-    // Find a plausible numeric array on/near a hit container that could be
-    // the alterable-values list: array of numbers, length >= 5, all finite.
-    // Returns the property path relative to the runtime, or null.
-    function findAvArray(container, containerPath) {
-        var keys;
-        try { keys = Object.keys(container); } catch (e) { return null; }
-        for (var i = 0; i < keys.length; i++) {
-            var v = container[keys[i]];
-            if (Array.isArray(v) && v.length >= 5 && v.length <= 64 &&
-                v.every(function (n) { return typeof n === 'number' && isFinite(n); })) {
-                return { path: containerPath + '.' + keys[i], prop: keys[i], length: v.length };
-            }
-            // One level down: a sub-object holding a numeric array (rov-style).
-            if (v && typeof v === 'object') {
-                var sub = findAvArray(v, containerPath + '.' + keys[i]);
-                if (sub) return sub;
-            }
-        }
-        return null;
+    // Editor name of a live object: app.Oc.nk(obj.Se).Qv (see header).
+    function objectName(rt, obj) {
+        try {
+            if (!rt || !rt.Oc || typeof rt.Oc.nk !== 'function') return null;
+            if (typeof obj.Se !== 'number') return null;
+            var def = rt.Oc.nk(obj.Se);
+            return def && typeof def.Qv === 'string' ? def.Qv : null;
+        } catch (e) { return null; }
     }
 
-    function getPath(root, path) {
-        var parts = path.split('.'), cur = root;
-        for (var i = 1; i < parts.length; i++) { // skip leading 'runtime'
-            if (cur == null) return undefined;
-            cur = cur[parts[i]];
+    // Enumerate the current frame's live objects by editor name.
+    // Returns { name: [obj, ...] }. Cheap (one pass over G.H); re-run per
+    // move so frame changes / respawns never leave stale references.
+    function liveObjects() {
+        var rt = runtime(), fr = frame();
+        var map = {};
+        if (!fr || !fr.H) return map;
+        for (var i = 0; i < fr.H.length; i++) {
+            var o = fr.H[i];
+            if (!o) continue;
+            var name = objectName(rt, o);
+            if (name) (map[name] = map[name] || []).push(o);
         }
-        return cur;
+        cache.byName = map;
+        cache.scannedFrame = fr;
+        return map;
+    }
+
+    function liveRecord(name) {
+        var map = liveObjects();
+        var list = map[name];
+        if (!list || !list.length) { log('not found in current frame: ' + name); return null; }
+        if (list.length > 1) log('note: ' + list.length + ' live objects named ' + name + ' — using the first');
+        return list[0];
     }
 
     // --- probe ---------------------------------------------------------------
+    // Dumps, for every animatronic / anchor / tag / counter the bridge
+    // needs: whether it exists in the current frame, its OI index + type,
+    // its position (u/o), its AV array (Sa length + values) and, for
+    // counters, its pa value + min/max. Paste the whole report back.
     function probe() {
         var rt = runtime();
         if (!rt) {
@@ -182,92 +172,106 @@
                 'index.html must store the instance (see header comment).');
             return { ok: false, reason: 'no-runtime' };
         }
-        var names = Object.keys(ANIMATRONICS).map(function (k) { return ANIMATRONICS[k].object; })
-            .concat(Object.keys(ANCHORS).map(function (k) { return ANCHORS[k]; }))
-            .concat([TAG_OBJECT, FORCE_TURN_OBJECT, FREDDY_COUNTER_OBJECT])
-            .filter(function (n, i, a) { return n && a.indexOf(n) === i; });
-        var hits = scanForNames(names);
-        var report = { ok: true, topLevelKeys: [], hits: hits, avCandidates: {} };
-        try { report.topLevelKeys = Object.keys(rt).slice(0, 80); } catch (e) {}
-        Object.keys(hits).forEach(function (name) {
-            hits[name].forEach(function (hit) {
-                var container = getPath(rt, hit.containerPath);
-                if (container && typeof container === 'object') {
-                    var av = findAvArray(container, hit.containerPath);
-                    if (av) report.avCandidates[name] = av;
-                }
-            });
+        var fr = frame();
+        if (!fr || !fr.H) {
+            log('PROBE FAILED: no current frame (runtime.G.H missing). ' +
+                'Start a night first, then run probe() again.');
+            return { ok: false, reason: 'no-frame' };
+        }
+        var names = [];
+        Object.keys(ANIMATRONICS).forEach(function (k) {
+            var o = ANIMATRONICS[k].object;
+            if (o && names.indexOf(o) < 0) names.push(o);
         });
-        cache.byName = hits;
-        cache.avPaths = report.avCandidates;
-        cache.scanned = true;
+        Object.keys(ANCHORS).forEach(function (k) {
+            if (names.indexOf(ANCHORS[k]) < 0) names.push(ANCHORS[k]);
+        });
+        [TAG_OBJECT, FORCE_TURN_OBJECT, FREDDY_COUNTER_OBJECT].forEach(function (n) {
+            if (names.indexOf(n) < 0) names.push(n);
+        });
+        var map = liveObjects();
+        var report = {
+            ok: true, version: 'v2-2026-11-29',
+            frameObjects: fr.H.length, liveCount: fr.yb,
+            found: {}, missing: []
+        };
+        names.forEach(function (name) {
+            var list = map[name];
+            if (!list || !list.length) { report.missing.push(name); return; }
+            var o = list[0];
+            var info = {
+                count: list.length, Se: o.Se, type: o.Ca,
+                x: o.u, y: o.o,
+                hasAV: !!(o.S && o.S.Sa),
+                avLength: o.S && o.S.Sa ? o.S.Sa.length : null,
+                avValues: o.S && o.S.Sa ? Array.prototype.slice.call(o.S.Sa) : null,
+                counter: typeof o.pa === 'number' ? { pa: o.pa, min: o.nb, max: o.Kc } : null,
+                hasMovement: !!o.b
+            };
+            report.found[name] = info;
+        });
         log('PROBE REPORT (copy this): ' + JSON.stringify(report, null, 1));
         return report;
     }
 
     // --- live writes ---------------------------------------------------------
-    // Resolve the live object record for an editor name from the probe cache.
-    function liveRecord(name) {
-        if (!cache.scanned) probe();
-        var list = cache.byName[name];
-        if (!list || !list.length) { log('not found in runtime graph: ' + name); return null; }
-        var rt = runtime();
-        return getPath(rt, list[0].containerPath);
-    }
-
-    // Set a numeric field pair (x/y) on a live record, using the fields the
-    // probe identified. Position fields in this runtime are plain numbers
-    // named x/y on the sprite record (per the runtime's own sprite class);
-    // the probe report confirms the exact holder before any write.
+    // Set position exactly the way the game's own Set-Position actions do
+    // (h.bc / h.cc): write u/o, then mark the movement dirty so the sprite
+    // redraws at the new spot.
     function setPosition(name, x, y) {
         var rec = liveRecord(name);
         if (!rec) return false;
-        if (typeof rec.x === 'number' && typeof rec.y === 'number') {
-            rec.x = x; rec.y = y;
-            log('set position: ' + name + ' -> (' + x + ', ' + y + ') via .x/.y');
-            return true;
+        if (typeof rec.u !== 'number' || typeof rec.o !== 'number') {
+            log('position fields not numeric .u/.o on ' + name);
+            return false;
         }
-        log('position fields not plain .x/.y on ' + name + '; keys: ' +
-            Object.keys(rec).slice(0, 30).join(','));
-        return false;
+        rec.u = x; rec.o = y;
+        if (rec.b) { rec.b.L = true; rec.b.Pa = true; }
+        log('set position: ' + name + ' -> (' + x + ', ' + y + ') via .u/.o');
+        return true;
     }
 
-    // Set alterable-value slot on a live record through the AV array the
-    // probe found for that name (or its tag object).
+    // Set alterable-value slot. Writes Sa[slot] directly (growing with Ki
+    // first) — do NOT use S.BC, it reads this.S.Sa on a Ca that has no .S
+    // and would throw. Mirrors the game's own initial-values loader.
     function setAV(name, slot, value) {
         var rec = liveRecord(name);
         if (!rec) return false;
-        var av = cache.avPaths[name] || findAvArray(rec, 'runtime');
-        if (av) {
-            var rt = runtime();
-            var arr = getPath(rt, av.path);
-            if (Array.isArray(arr) && slot < arr.length) {
-                arr[slot] = value;
-                log('set AV: ' + name + ' slot ' + slot + ' = ' + value + ' via ' + av.path);
-                return true;
-            }
+        if (!rec.S || !rec.S.Sa) {
+            log('no AV array on ' + name + ' (S missing) — slot ' + slot + ' not set');
+            return false;
         }
-        log('no AV array identified for ' + name + ' (slot ' + slot + ' not set)');
-        return false;
+        if (slot >= rec.S.Sa.length && typeof rec.S.Ki === 'function') rec.S.Ki(slot + 1);
+        if (slot >= rec.S.Sa.length) {
+            log('AV slot ' + slot + ' out of range on ' + name + ' (len ' + rec.S.Sa.length + ')');
+            return false;
+        }
+        rec.S.Sa[slot] = value;
+        log('set AV: ' + name + ' slot ' + slot + ' = ' + value + ' via .S.Sa');
+        return true;
     }
 
-    // A "counter" object (Freddy counter, force turn) is a live object whose
-    // meaningful number is its first numeric field / AV slot 0. Prefer the
-    // AV array when found, else the object's own value-ish numeric field.
+    // A "counter" object's value is its .pa field (see header). Direct
+    // write mirrors the game's own save/load restore (h.gv).
     function setCounter(name, value) {
-        if (setAV(name, 0, value)) return true;
         var rec = liveRecord(name);
         if (!rec) return false;
-        var keys = Object.keys(rec);
-        for (var i = 0; i < keys.length; i++) {
-            if (typeof rec[keys[i]] === 'number') {
-                rec[keys[i]] = value;
-                log('set counter: ' + name + ' .' + keys[i] + ' = ' + value);
-                return true;
-            }
+        if (typeof rec.pa !== 'number') {
+            log('no .pa counter field on ' + name);
+            return false;
         }
-        log('no numeric field found on counter object ' + name);
-        return false;
+        rec.pa = value;
+        if (rec.b) { rec.b.L = true; }
+        log('set counter: ' + name + ' .pa = ' + value +
+            (typeof rec.Kc === 'number' ? ' (min ' + rec.nb + ', max ' + rec.Kc + ')' : ''));
+        return true;
+    }
+
+    function getAV(name, slot) {
+        var rec = liveRecord(name);
+        if (!rec || !rec.S || !rec.S.Sa) return null;
+        if (typeof rec.S.Dq === 'function') return rec.S.Dq(slot);
+        return slot < rec.S.Sa.length ? rec.S.Sa[slot] : null;
     }
 
     function applyWrite(step) {
@@ -282,6 +286,7 @@
         destination = (destination || '').toLowerCase();
         log('move request: ' + animatronic + ' -> ' + destination);
         if (!runtime()) { log('move aborted: no runtime instance'); return false; }
+        if (!frame()) { log('move aborted: no current frame — start a night first'); return false; }
         if (!ANIMATRONICS[animatronic] || !ANIMATRONICS[animatronic].object) {
             log('move no-op: ' + animatronic + ' has no night-frame object');
             return false;
@@ -301,12 +306,12 @@
             return false;
         }
         var anchorRec = liveRecord(anchor);
-        if (!anchorRec || typeof anchorRec.x !== 'number') {
-            log('anchor not located (or no .x/.y): ' + anchor + ' — run probe() first');
+        if (!anchorRec || typeof anchorRec.u !== 'number') {
+            log('anchor not located (or no .u/.o): ' + anchor + ' — run probe() first');
             return false;
         }
         var name = ANIMATRONICS[animatronic].object;
-        var moved = setPosition(name, anchorRec.x, anchorRec.y);
+        var moved = setPosition(name, anchorRec.u, anchorRec.o);
         // Bonnie/Chica: also set the shared `in closet` AV5 tag so the
         // game's door/flash logic treats them as being there (HOOK.md).
         if ((animatronic === 'bonnie' || animatronic === 'chica') && HALL_TAG[destination] != null) {
@@ -329,8 +334,9 @@
 
     window.__fnaf4RadarBridge = {
         probe: probe, move: move, liveRecord: liveRecord,
-        setAV: setAV, setPosition: setPosition,
-        version: 'draft-2026-11-29'
+        liveObjects: liveObjects, setAV: setAV, getAV: getAV,
+        setPosition: setPosition, setCounter: setCounter,
+        version: 'v2-2026-11-29'
     };
-    log('radar-bridge loaded (draft). Run __fnaf4RadarBridge.probe() on a night, then drag a tile.');
+    log('radar-bridge loaded (v2). Run __fnaf4RadarBridge.probe() on a night, then drag a tile.');
 })();

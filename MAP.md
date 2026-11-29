@@ -40,6 +40,28 @@ FNAF 4 (house, no cameras):
 - Release: drop on a location to move that animatronic there
 - No click-then-click, no opening a separate map screen
 
+## Status 2026-11-29 ~07:35 EST
+- Repo HEAD still 4a36d146 (07:20 run); nothing new from Ralph.
+- New substantive check — v2.3 CLAIM VERIFIED VERBATIM against the port's
+  shipped src/Runtime.js (hidden_files/Runtime.js): `Wa.prototype` (line
+  628) `bc(a){this.a.u!=a&&(this.a.u=a,this.a.A.P=!0,this.a.b.L=!0);
+  this.a.b.Pa=!0}` and `cc` identical for `o` — exactly the fields
+  bridge setPosition() writes (u/o + b.L + b.Pa + A.P), so the poke is
+  byte-equivalent to the game's own Set-Position action, not just
+  asserted. `Ea.prototype.Y` (line 630) `case 0: this.ga=new Wa` and the
+  `-1`/type-14 fallback also `new Wa` — movement type 0 → Wa confirmed.
+  `Wa.move` never writes u/o (only clears Pa + calls Gf). `Gf` (line 254)
+  starts `a.A.P=!1` then runs collision queries off the NEW u/o
+  (`qw(a.u-a.ha, a.o-a.ia, ...)`), so the poke's A.P flag is consumed by
+  the next frame's collision pass at the new position. No fix needed —
+  bridge v2.3 already matches the engine exactly.
+- Re-ran syntax checks + E2E harness: still 19/19 PASS, 0 FAIL.
+- Pushed to Andy-rew09/FNAF4: MAP.md.
+- Still blocked on: live play-test — Ralph runs
+  `__fnaf4RadarBridge.probe()` in the console on a night frame, pastes
+  the report, then drags a tile. Not a permanent block; cron keeps
+  running. Ralph is asleep; no message sent.
+
 ## Status 2026-11-29 ~07:20 EST
 - Repo HEAD still 3abab130 (07:05 run); nothing new from Ralph.
 - New substantive check — POSITION PERSISTENCE PROVEN: all animatronic/

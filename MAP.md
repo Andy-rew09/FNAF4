@@ -40,6 +40,30 @@ FNAF 4 (house, no cameras):
 - Release: drop on a location to move that animatronic there
 - No click-then-click, no opening a separate map screen
 
+## Status 2026-11-29 ~08:35 EST
+- Repo HEAD still ac315dac (08:20 run's own MAP.md commit); nothing new from Ralph.
+- New substantive check — COUNTER/AV WRITES NEED NO DIRTY FLAG: grepped all
+  19 `b.Pa` occurrences in the port's shipped src/Runtime.js. `b.Pa` (on the
+  movement record `b`) is set ONLY by position/animation setters (bc/cc and
+  frame changes) and consumed ONLY by the movement step
+  (`Wa.move`: `this.a.b.Pa && (this.a.b.Pa = !1, this.a.c.Gf(this.a))` —
+  "position changed, run the collision pass"). It is a different field from
+  the counter value `obj.pa` (lowercase, on the object itself), which the
+  `Pc` counter expression and the `Cc` AV expression read live every frame.
+  So bridge setCounter() (writes `rec.pa`, sets only `b.L`) and setAV()
+  (writes `Sa[slot]`) are correct to skip `b.Pa` — no flag is needed for a
+  counter/AV value to take effect, and setPosition() is the only write
+  that needs it, which it already sets. Also confirmed: Wa.bc sets `b.Pa`
+  unconditionally (outside the `u != a` guard), and the bridge sets all
+  three flags unconditionally too — matches exactly.
+- Re-ran syntax checks + E2E harness (35/35 PASS) + population probe
+  (19/19 PASS).
+- Pushed to Andy-rew09/FNAF4: MAP.md.
+- Still blocked on: live play-test — Ralph runs
+  `__fnaf4RadarBridge.probe()` in the console on a night frame, pastes
+  the report, then drags a tile. Not a permanent block; cron keeps
+  running. Ralph is asleep; no message sent.
+
 ## Status 2026-11-29 ~08:20 EST
 - Repo HEAD still 7ae46bd9 (08:05 run); nothing new from Ralph.
 - New substantive step — POPULATION PROBE TEST (scratch/test-population-probe.js,

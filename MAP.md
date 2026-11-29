@@ -40,6 +40,37 @@ FNAF 4 (house, no cameras):
 - Release: drop on a location to move that animatronic there
 - No click-then-click, no opening a separate map screen
 
+## Status 2026-11-29 ~09:20 EST
+- Repo HEAD still a386c37f (09:05 run's own MAP.md commit); nothing new from Ralph.
+- New substantive check — HARNESS STUB FIDELITY AUDIT: every field/method
+  radar-bridge.js touches was re-verified verbatim against the port's shipped
+  src/Runtime.js, and the E2E harness stub was checked against the same
+  source — the 35/35 PASS is not resting on invented shapes: `Ca.prototype`
+  `Dq(a){return a<this.Sa.length?this.Sa[a]:0}` (stub identical);
+  `nk(a){return this.wc[this.Qh[a]]}` + chunk 17477 `wc[b].Qv=a.Lb()` (name
+  path exact); `G.yb` incremented on object creation (`H[m]=k; yb++`, live
+  count, as probe() reports it); `b.L=!0` (49+ sites) and `A.P=!0` (27+
+  sites) match the stub's b/A shapes. `Ca.BC` re-confirmed verbatim:
+  `BC(a,b){a>this.S.Sa.length&&this.Ki(a+10);this.Sa[a]=b}` — reads
+  `this.S.Sa` on a Ca with no `.S`, so it would throw; the bridge's
+  direct-Sa-write dodge is still correct.
+- Two stub divergences found, neither affecting results: (1) stub `Ki`
+  grows Sa by pushing zeros, but real `Ki(a){if(a>=this.Sa.length){for(b=0;
+  b<a;b++)this.Sa[b]=0}}` would ZERO Sa[0..a-1] if it ever fired — it
+  cannot fire for the bridge, since every Ca allocates Sa of length
+  Ca.SF=26 and the bridge's highest slot is 7; the Ki call in setAV is
+  unreachable dead-code protection in practice. (2) stub sets G.yb ==
+  H.length; real yb is live count <= H.length (null slots possible) —
+  probe() reports both separately and liveObjects() skips nulls, so no
+  impact.
+- Re-ran syntax checks + E2E harness (35/35 PASS) + population probe
+  (19/19 PASS).
+- Pushed to Andy-rew09/FNAF4: MAP.md.
+- Still blocked on: live play-test — Ralph runs
+  `__fnaf4RadarBridge.probe()` in the console on a night frame, pastes
+  the report, then drags a tile. Not a permanent block; cron keeps
+  running. Ralph is asleep; no message sent.
+
 ## Status 2026-11-29 ~09:05 EST
 - Repo HEAD still a5ff5a1f (08:50 run's own MAP.md commit); nothing new from Ralph.
 - New substantive check — NIGHT-FRAME OFFSET PROOF: all 12 bridge names +

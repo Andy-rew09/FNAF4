@@ -40,7 +40,18 @@ FNAF 4 (house, no cameras):
 - Release: drop on a location to move that animatronic there
 - No click-then-click, no opening a separate map screen
 
-## Status 2026-11-29 ~05:05 EST
+## Status 2026-11-29 ~05:20 EST
+- GITHUB PAGES BLOCKED BY PLAN: tried to enable Pages on Andy-rew09/FNAF4
+  (goal says hosted on GitHub Pages) — API returned 422 "Your current plan
+  does not support GitHub Pages for this repository." Private-repo Pages
+  needs GitHub Pro; free plan only hosts public repos. So no Pages URL
+  without a Pro upgrade (or making the repo public — not advisable, it's a
+  decompiled game). Live play-test stays local-clone-only; a cloud-browser
+  test is not possible via Pages either. Local == remote verified on all
+  6 files (blob SHAs match), repo HEAD still 1f3f028d — nothing new from Ralph.
+- Radar.js destination keys re-verified against bridge ANCHORS + bedroom
+  attack: all 7 match (left-door, right-door, closet, bed, left-hall,
+  right-hall, bedroom). No wiring gap left to find statically.
 - E2E HARNESS 18/18 PASS (scratch/test-e2e-radar-bridge.js): loads the REAL
   radar.js + radar-bridge.js in a stubbed browser, simulates a real drop via
   window.FNAF4Radar.moveAnimatronic(). Proves the full path the v2.1/v2.2

@@ -1,4 +1,25 @@
-// radar-bridge.js — FNAF 4 radar: direct runtime poke (v2.7)
+// radar-bridge.js — FNAF 4 radar: direct runtime poke (v2.8)
+// STATUS 2026-11-29 ~12:47 EST: v2.8. LIVE BUG — a one-shot position
+// poke does NOT stick. Ralph's live watch proved it: drag Bonnie to
+// left-door, she holds at the anchor (813,155) for 10 s at the hub —
+// but the moment he opens the door, the game clears the tag (tag5 2->0)
+// and snaps her back to the hidden spot (592,-98) in the same tick.
+// Root cause, from the solver model (fnaf4.ts, FORCED_DOOR): g631/g632
+// DERIVE the `in closet` AV5 tag from OVERLAP with the hall markers —
+// tag=1 when the character overlaps the far marker, 2 at near — and
+// the game re-derives position/tag from the zone whenever the hall is
+// viewed. Worse, the anchors themselves MOVE with the player's view:
+// `left hall near` read (915,155), then (1089,155), then (813,155)
+// across three live probes/drags. A one-time copy of the anchor's
+// position is stale as soon as the view shifts, Bonnie stops overlapping
+// the marker, and the game hides her again.
+// Fix: PINNING. After a drag, the bridge re-applies the move every
+// 100 ms (tickPins), always reading the anchor's CURRENT position, so
+// Bonnie tracks the marker and keeps overlapping it — the tag stays 2
+// and the game keeps treating her as at the door. Bedroom attacks pin
+// their park spot the same way (left-door / right-door / bed) so the
+// kill flags survive until the forced bed-turn resolves. A new drag
+// replaces the pin; unpin()/clearPins() stop it. v2.7 below unchanged.
 // STATUS 2026-11-29 ~12:28 EST: v2.7. LIVE BUG — the bridge looked for
 // the frame at `runtime.G`, but `new Runtime()` never puts the app there.
 // In src/Runtime.js, `Sd(a,b)` does `ma.Pc = new l(a,c,b)` where
@@ -336,7 +357,7 @@
         });
         var map = liveObjects();
         var report = {
-            ok: true, version: 'v2.7-2026-11-29',
+            ok: true, version: 'v2.8-2026-11-29',
             frameObjects: fr.H.length, liveCount: fr.yb,
             found: {}, missing: []
         };
@@ -427,6 +448,66 @@
         return false;
     }
 
+    // --- pinning (v2.8) ----------------------------------------------------
+    // A drag pins the animatronic to its destination: tickPins() re-applies
+    // the move every 100 ms, always from the anchor's CURRENT position.
+    // The game derives the AV5 tag from overlap with the hall markers
+    // (g631/g632) and the markers drift with the player's view, so a
+    // one-shot poke goes stale and the game hides the animatronic again.
+    // Re-asserting keeps the sprite overlapping the marker, so the tag
+    // and the door/flash logic keep seeing it there.
+    var pins = {}; // animatronic short key -> position destination
+    var PARK_DEST = { bonnie: 'left-door', chica: 'right-door', fredbear: 'bed', nightmare: 'bed' };
+
+    // Position + side effects for one destination, read fresh from the
+    // live anchor. Used by move() and by tickPins(). Quiet on success
+    // (a log line every 100 ms would flood the console); logs failures.
+    function applyPositionMove(animatronic, destination) {
+        var anchor = ANCHORS[destination];
+        if (!anchor) return false;
+        var anchorRec = liveRecord(anchor);
+        if (!anchorRec || typeof anchorRec.u !== 'number') return false;
+        var name = ANIMATRONICS[animatronic].object;
+        if (!name) return false;
+        var moved = setPosition(name, anchorRec.u, anchorRec.o);
+        if (!moved) return false;
+        if ((animatronic === 'bonnie' || animatronic === 'chica') && HALL_TAG[destination] != null) {
+            setAV(TAG_OBJECT, AV_BONNIE_CHICA_TAG, HALL_TAG[destination]);
+        }
+        if (animatronic === 'foxy' && destination === 'closet') {
+            setAV('foxy', AV_FOXY_CLOSET, 5);
+        }
+        return true;
+    }
+
+    function tickPins() {
+        if (!runtime() || !frame()) return;
+        Object.keys(pins).forEach(function (animatronic) {
+            if (!applyPositionMove(animatronic, pins[animatronic])) {
+                log('pin re-apply failed (kept): ' + animatronic + ' -> ' + pins[animatronic]);
+            }
+        });
+    }
+
+    function unpin(animatronic) {
+        animatronic = normalizeName(animatronic);
+        if (pins[animatronic]) { delete pins[animatronic]; log('unpinned ' + animatronic); }
+    }
+
+    function clearPins() {
+        // Delete keys in place (do NOT reassign `pins = {}` — the exported
+        // __fnaf4RadarBridge.pins reference must stay the same object).
+        Object.keys(pins).forEach(function (k) { delete pins[k]; });
+        log('all pins cleared');
+    }
+
+    // Start the 100 ms pin loop in a real browser. Guarded: the stubbed
+    // harnesses have no setInterval on their window stub, so they drive
+    // tickPins() manually instead (see scratch/test-pinning.js).
+    if (typeof window.setInterval === 'function') {
+        window.setInterval(tickPins, 100);
+    }
+
     // --- the move ------------------------------------------------------------
     function move(animatronic, destination) {
         animatronic = normalizeName(animatronic);
@@ -464,6 +545,9 @@
                     return false;
                 }
                 if (park.tag != null) setAV(TAG_OBJECT, AV_BONNIE_CHICA_TAG, park.tag);
+                // v2.8: pin the park spot so the sprite keeps overlapping
+                // the marker until the forced bed-turn resolves.
+                if (PARK_DEST[animatronic]) pins[animatronic] = PARK_DEST[animatronic];
             }
             var ok = true;
             steps.forEach(function (s) { if (!applyWrite(s)) ok = false; });
@@ -481,36 +565,15 @@
             log('move no-op: Freddy has no position; only bedroom (counter=80) applies');
             return false;
         }
-        var anchorRec = liveRecord(anchor);
-        if (!anchorRec || typeof anchorRec.u !== 'number') {
-            log('anchor not located (or no .u/.o): ' + anchor + ' — run probe() first');
-            return false;
-        }
-        var name = ANIMATRONICS[animatronic].object;
-        var moved = setPosition(name, anchorRec.u, anchorRec.o);
-        // v2.4: side-effect writes only fire when the position write
-        // succeeded. Before this, a drag for an animatronic whose live
-        // object was absent from the current frame (not yet spawned /
-        // menu frame) still set the shared `in closet` AV5 tag — the
-        // game's door/flash logic would then treat Bonnie as being at
-        // the door while her sprite never moved (harness-proven:
-        // Sa[5] went 0 -> 2 with no Bonnie object in the frame).
-        // Foxy's AV2 write self-guarded (it targets foxy itself), but
-        // gate it the same way for symmetry.
+        // v2.8: one application now, then pin it so the sprite tracks the
+        // drifting anchor and keeps overlapping the hall marker (g631/g632).
+        var moved = applyPositionMove(animatronic, destination);
         if (!moved) {
             log('move ' + animatronic + ' -> ' + destination + ': POSITION NOT SET (no side effects applied)');
             return false;
         }
-        // Bonnie/Chica: also set the shared `in closet` AV5 tag so the
-        // game's door/flash logic treats them as being there (HOOK.md).
-        if ((animatronic === 'bonnie' || animatronic === 'chica') && HALL_TAG[destination] != null) {
-            setAV(TAG_OBJECT, AV_BONNIE_CHICA_TAG, HALL_TAG[destination]);
-        }
-        // Foxy to the closet: AV2 = 5 (mid-charge, present but not lethal).
-        if (animatronic === 'foxy' && destination === 'closet') {
-            setAV('foxy', AV_FOXY_CLOSET, 5);
-        }
-        log('move ' + animatronic + ' -> ' + destination + ': position set');
+        pins[animatronic] = destination;
+        log('move ' + animatronic + ' -> ' + destination + ': position set + pinned');
         return moved;
     }
 
@@ -525,7 +588,9 @@
         probe: probe, move: move, liveRecord: liveRecord,
         liveObjects: liveObjects, setAV: setAV, getAV: getAV,
         setPosition: setPosition, setCounter: setCounter,
-        version: 'v2.7-2026-11-29'
+        tickPins: tickPins, unpin: unpin, clearPins: clearPins,
+        pins: pins,
+        version: 'v2.8-2026-11-29'
     };
-    log('radar-bridge loaded (v2.6). Run __fnaf4RadarBridge.probe() on a night, then drag a tile.');
+    log('radar-bridge loaded (v2.8). Run __fnaf4RadarBridge.probe() on a night, then drag a tile.');
 })();

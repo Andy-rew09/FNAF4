@@ -40,6 +40,29 @@ FNAF 4 (house, no cameras):
 - Release: drop on a location to move that animatronic there
 - No click-then-click, no opening a separate map screen
 
+## Status 2026-11-29 ~07:50 EST
+- Repo HEAD still 7e54fa6e (07:35 run); nothing new from Ralph.
+- New substantive check — FULL DROP CHAIN verified at source level, no
+  gap found: radar.js moveAnimatronic() builds {animatronic: display
+  name, location: id, time} and dispatches CustomEvent('fnaf4-radar-move')
+  on window; bridge onRadarMove() reads ev.detail (fallback
+  window.__fnaf4RadarMove), requires d.animatronic && d.location, calls
+  move(); move() line 346 normalizes FIRST via normalizeName() before
+  the bedroom branch; NAME_ALIASES covers all 7 tiles (display + short
+  forms); radar.css .ghost has pointer-events:none so the drag ghost
+  cannot intercept spotAt()'s elementFromPoint (also offset +12/-14);
+  load wiring: radar.css index.html:9, radar.js :147 (end of body),
+  bridge injected in wedone() after Runtime.js onload (:271) — both
+  attach to window, drops only happen after user interaction, so order
+  is safe. (Drops before bridge loads would be lost, but no night exists
+  before game selection, so no real gap.)
+- Re-ran syntax checks + E2E harness: still 19/19 PASS, 0 FAIL.
+- Pushed to Andy-rew09/FNAF4: MAP.md.
+- Still blocked on: live play-test — Ralph runs
+  `__fnaf4RadarBridge.probe()` in the console on a night frame, pastes
+  the report, then drags a tile. Not a permanent block; cron keeps
+  running. Ralph is asleep; no message sent.
+
 ## Status 2026-11-29 ~07:35 EST
 - Repo HEAD still 4a36d146 (07:20 run); nothing new from Ralph.
 - New substantive check — v2.3 CLAIM VERIFIED VERBATIM against the port's

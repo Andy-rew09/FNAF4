@@ -1,4 +1,14 @@
-// radar-bridge.js — FNAF 4 radar: direct runtime poke (v2.6)
+// radar-bridge.js — FNAF 4 radar: direct runtime poke (v2.7)
+// STATUS 2026-11-29 ~12:28 EST: v2.7. LIVE BUG — the bridge looked for
+// the frame at `runtime.G`, but `new Runtime()` never puts the app there.
+// In src/Runtime.js, `Sd(a,b)` does `ma.Pc = new l(a,c,b)` where
+// `ma` is the Runtime instance itself (`var ma=this`), so the app is
+// `__fnaf4Runtime.Pc`, the frame is `Pc.G` (app.G = new h(this) on frame
+// load, h.Kt() fills frame.H), and names live at `Pc.Oc.nk(Se).Qv`.
+// That is why the live probe said "runtime.G.H missing" on a running
+// night (1 AM, confirmed by Ralph). Fix: app() = rt.Pc || rt (fallback
+// keeps the stubbed harnesses, which model the app directly, passing).
+// v2.6 below is unchanged otherwise.
 // STATUS 2026-11-29 ~11:05 EST: v2.6. Foxy bedroom attack now ALSO sets
 // `force turn` = 1, like Bonnie/Chica/Fredbear. Reason, read verbatim
 // from the solver sim (sim-fnaf4.ts): AV2=10 alone only sets
@@ -244,17 +254,27 @@
     }
 
     function runtime() { return window.__fnaf4Runtime || null; }
-    function frame() {
+    // v2.7: the app is NOT the Runtime instance — it is rt.Pc
+    // (Sd(): ma.Pc = new l(...), ma === the Runtime instance).
+    // The frame is app.G, names are app.Oc.nk(Se).Qv. Fall back to rt
+    // itself so stubbed harnesses (which model the app directly) keep
+    // working unchanged.
+    function app() {
         var rt = runtime();
-        return rt && rt.G ? rt.G : null;
+        return rt ? (rt.Pc || rt) : null;
+    }
+    function frame() {
+        var a = app();
+        return a && a.G ? a.G : null;
     }
 
     // Editor name of a live object: app.Oc.nk(obj.Se).Qv (see header).
     function objectName(rt, obj) {
         try {
-            if (!rt || !rt.Oc || typeof rt.Oc.nk !== 'function') return null;
+            var a = app();
+            if (!a || !a.Oc || typeof a.Oc.nk !== 'function') return null;
             if (typeof obj.Se !== 'number') return null;
-            var def = rt.Oc.nk(obj.Se);
+            var def = a.Oc.nk(obj.Se);
             return def && typeof def.Qv === 'string' ? def.Qv : null;
         } catch (e) { return null; }
     }
@@ -299,7 +319,7 @@
         }
         var fr = frame();
         if (!fr || !fr.H) {
-            log('PROBE FAILED: no current frame (runtime.G.H missing). ' +
+            log('PROBE FAILED: no current frame (app.G.H missing). ' +
                 'Start a night first, then run probe() again.');
             return { ok: false, reason: 'no-frame' };
         }
@@ -316,7 +336,7 @@
         });
         var map = liveObjects();
         var report = {
-            ok: true, version: 'v2.6-2026-11-29',
+            ok: true, version: 'v2.7-2026-11-29',
             frameObjects: fr.H.length, liveCount: fr.yb,
             found: {}, missing: []
         };
@@ -505,7 +525,7 @@
         probe: probe, move: move, liveRecord: liveRecord,
         liveObjects: liveObjects, setAV: setAV, getAV: getAV,
         setPosition: setPosition, setCounter: setCounter,
-        version: 'v2.6-2026-11-29'
+        version: 'v2.7-2026-11-29'
     };
     log('radar-bridge loaded (v2.6). Run __fnaf4RadarBridge.probe() on a night, then drag a tile.');
 })();

@@ -287,6 +287,63 @@ file documents.
 3. Then the HTML bridge + a play-test in the port verifies a drag
    actually moves the animatronic.
 
+## How the FNAF 2 hack actually works — verified from its shipped files (2026-11-29 ~03:40 EST)
+
+The reference hack is sussygamedeveloper/FNAF2 (the repo Ralph
+confirmed). Its shipped files were pulled and inspected (plain-text
+string inspection only, nothing run):
+
+- **index.html: stock Clickteam HTML5 template, no radar code.** It
+  just loads `src/Runtime.js` and starts
+  `new Runtime("MMFCanvas", "resources/FNAF2HTML5.cch")`.
+- **src/Runtime.js (337,252 B) vs the no-hack runtime (332,409 B):
+  no hack code in either.** Neither contains "radar", "hack", or any
+  animatronic string. The two files differ the way two Fusion runtime
+  builds differ (different minified identifiers / action sets). The
+  `dragdrop` identifier is the standard `clickteam-dragdrop` movement,
+  not hack code. The hack is NOT in the runtime or the HTML.
+- **resources/FNAF2HTML5.cch is a 6-byte stub**
+  (`01 00 69 ef bb bf 00 00`). The real game data is
+  **resources/FNAF2HTML5.cc1** — a ZIP containing one file,
+  `Application.ccj` (461,125 B, header `PAMU`), which embeds its
+  source path: `D:\fnaf shit\FNAF2MAPDECOMPILED\fnaf.mfa`. The author
+  decompiled FNAF 2, edited the .mfa, and re-exported HTML5 — exactly
+  the path this file prescribes for FNAF 4.
+- **Application.ccj string inventory (513 clean UTF-16LE strings):
+  no "radar" string anywhere.** The hack's radar is in-game Fusion
+  objects + events, not named strings: per-animatronic `* icon`
+  objects (`freddy icon`, `bonnie icon`, `chica icon`, `foxy icon`,
+  `BB icon`, `gold freddy icon`, `toy freddy/bonnie/chica icon`),
+  a `map` object, `click and hold text`, `drop button`,
+  `drop everything`, `check and move`, `decide path`,
+  `move up/down/left/right`, plus the `clickteam-dragdrop.mvx`
+  movement. That is the drag-drop radar: draggable icon tiles + a map
+  + drop-resolution events, with the move logic as Fusion events in
+  the game data.
+- Caveat: the no-hack repo (sussygamedeveloper/FNAF2-NOHACKS, now
+  renamed `shit-bugged-ong`) currently contains only a README — its
+  game files are gone, so no clean-vs-hack .ccj diff is possible. The
+  list above is the hack .ccj's inventory; base FNAF 2 has no
+  draggable icons / map / drop button, so the attribution is strong
+  but not diff-proven.
+- **Consequence for FNAF 4:** this confirms the plan above — the ONLY
+  path is .mfa edit + HTML5 re-export. Our HTML overlay +
+  RadarMove/RadarTarget global-value bridge is the equivalent of the
+  FNAF 2 in-game approach, adapted to the overlay already built. The
+  in-game icon approach (tiles as Fusion objects with the dragdrop
+  movement, a `map` object, `check and move` events) is the proven
+  alternative if the bridge ever proves awkward.
+- **Deployment detail, verified in our repo:** the FNAF 4 port does
+  NOT ship a loose .cch. The game data rides inside
+  `src/resources.zip.part1`–`.part20` (20 × ~17.8 MB, ~357 MB total),
+  merged and unzipped in-browser by index.html, and Runtime.js loads
+  `resources/fnaf 4.cch` from inside that zip. After re-export, the
+  new .cch goes back into resources.zip, re-split into 20 parts, and
+  pushed via GitHub Desktop (not the API). Note: the FNAF 2 hack's
+  export splits game data into a stub .cch + a .cc1 — if Ralph's
+  FNAF 4 re-export also produces a .cc1 next to the .cch, copy BOTH
+  into resources.zip and check the port still boots before pushing.
+
 ## Correction 2026-11-29 ~03:20 EST — Runtime.js DOES support global values
 A 03:05 EST run claimed the port's `src/Runtime.js` "lacks Set Global
 Value support (no ACT_SETVARG, no globalValues)", so the overlay bridge

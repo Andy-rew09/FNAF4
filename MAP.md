@@ -40,7 +40,18 @@ FNAF 4 (house, no cameras):
 - Release: drop on a location to move that animatronic there
 - No click-then-click, no opening a separate map screen
 
-## Status 2026-11-29 ~05:20 EST
+## Status 2026-11-29 ~05:35 EST
+- Repo HEAD still 96f45b8a (05:20 run); nothing new from Ralph. Local ==
+  remote verified on all 6 files (git blob SHAs match).
+- Bridge re-checked against HOOK.md's per-destination tables: matches
+  exactly — closet/bed for Bonnie/Chica are position-only by design
+  ("visual only; no closet state"), Foxy closet AV2=5, hall tags AV5
+  1 far / 2 near, bedroom attacks per table. No divergence found.
+- New deliverable: PLAYTEST.md — exact steps for Ralph to run the port
+  locally (python http.server, not file://), run probe() on a night,
+  paste the report, and drag Bonnie to Left Door + Freddy to Bedroom.
+  Pushed to repo. This is the last static step available: everything
+  verifiable without a live night is now verified.
 - GITHUB PAGES BLOCKED BY PLAN: tried to enable Pages on Andy-rew09/FNAF4
   (goal says hosted on GitHub Pages) — API returned 422 "Your current plan
   does not support GitHub Pages for this repository." Private-repo Pages

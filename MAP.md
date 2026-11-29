@@ -40,7 +40,7 @@ FNAF 4 (house, no cameras):
 - Release: drop on a location to move that animatronic there
 - No click-then-click, no opening a separate map screen
 
-## Status 2026-11-29 ~02:20 EST
+## Status 2026-11-29 ~02:35 EST
 - The .mfa finished downloading 02:14 EST (546,476,544 bytes, valid `MFU2`
   header) and now lives at `~/workspace/fnaf4-radar-hack/mfa/FiveNights4-90.mfa`.
   (The earlier `mfa/` copy was a 2.4 KB Google Drive virus-scan warning page —
@@ -52,10 +52,18 @@ FNAF 4 (house, no cameras):
   pairs across all frames; night frame at offsets 546,145,080–546,170,635):
   AI controllers, location anchors, state counters, attack triggers — see
   HOOK.md "Night-frame object inventory".
-- Remaining unknown: which alterable value / counter index inside each
-  `* AI` object holds its current location — not in any string; read it in
-  Fusion's Event Editor (Free edition can view it) or with an MFA event
-  parser. That is the next step before the exact edit can be written.
+- POSITION VARIABLES SOLVED 02:35 EST (no parser needed): the published
+  reverse-engineered FNAF 4 event sheet (ppvaz/fnaf-solver, mobile v2.0.4,
+  frame 03-04-level, 937 groups) gives every animatronic's location
+  variable + the group numbers — Bonnie/Chica = object X/Y + `in closet`
+  AV5 tag (0/1/2), Foxy = zones + AV2, Fredbear = zones + AV6,
+  Freddy = `Freddy counter` meter. All object names verified present in
+  OUR .mfa's night frame. mmfparser hunt closed: not on PyPI, GitHub
+  search finds no repo for it (only a FNAF issue thread referencing it).
+  Exact per-animatronic × destination Fusion edit now in HOOK.md
+  ("Exact Fusion edit — per animatronic × destination (group-cited)").
+- Remaining unknown: only the mobile-build group numbers need confirming
+  in Fusion's Event Editor against the PC .mfa (names already match).
 - Ralph is downloading Clickteam Fusion 2.5 Free Edition. Free can open the .mfa and view events, but CANNOT export HTML5 — that needs Developer + HTML5 exporter.
 - Private repo Andy-rew09/FNAF4 has the irv77 hd_fnaf `4/` port files plus
   radar.js v2, radar.css, index.html wired to load them. Radar panel +

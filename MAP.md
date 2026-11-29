@@ -40,6 +40,35 @@ FNAF 4 (house, no cameras):
 - Release: drop on a location to move that animatronic there
 - No click-then-click, no opening a separate map screen
 
+## Status 2026-11-29 ~10:20 EST
+- Repo HEAD 14dbab0f (10:05 run's own MAP.md commit); nothing new from Ralph.
+- New substantive check — V2.5 CITATIONS VERIFIED VERBATIM + COUNTER-PLAY
+  WINDOWS: every group cited for the v2.5 park fix re-checked word-for-word
+  against the local solver copy (reference-fnaf-solver/fnaf4.ts +
+  sim-fnaf4.ts): g447, g478, g485/g481, g554/g555, g556/g557, g558, g374,
+  g375/g376, g589, g590/g591, g282/g283, g464/g465/g467/g468/g469,
+  g101–g103, g438, g439, g397/g401. All match; no citation error.
+  Found three genuine counter-play windows (game's own rules, no bridge
+  bug, no code change): (1) Chica's AV7 is UN-WIPEABLE — written in
+  exactly 3 places in the sim (init, g480 set, bed-turn kill read);
+  g478/g481 clear only her AV6, so her bedroom attack can't be countered
+  by hall views — most robust of the three. (2) Bonnie one-frame window:
+  stepBedroom runs before stepForcedTurn, so flashing the left hall in
+  the exact frame after the drop lets g485 clear AV7 before g589's turn
+  begins (g374 clean exit). (3) Fredbear one-frame window: viewing the
+  bed at drag time lets g526/g527 bounce him off the bed, then g554/g555
+  clears AV6 before the fredcheck. (4) Foxy ~1 s window: holding the
+  closet shut at drag time bleeds AV2 10→9 via g273 before any arrival
+  (g101–g103) or bed-turn (g438); no per-frame kill while parked at hub.
+  Freddy's g465 defuse caveat already documented, re-confirmed verbatim.
+- Harnesses re-run, all green: E2E 41/41, sequential 26/26, population
+  19/19, robustness 19/19. Total 105/105, 0 FAIL.
+- Pushed to Andy-rew09/FNAF4: HOOK.md + MAP.md.
+- Still blocked on: live play-test — Ralph runs
+  `__fnaf4RadarBridge.probe()` in the console on a night frame, pastes
+  the report, then drags a tile. Not a permanent block; cron keeps
+  running. Ralph is asleep; no message sent.
+
 ## Status 2026-11-29 ~10:05 EST
 - Repo HEAD 7a368a37 (09:50 run's own MAP.md commit); nothing new from Ralph.
 - New substantive step — AI-FIGHTBACK ANSWERED + BUGFIX (v2.5): the

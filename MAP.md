@@ -65,6 +65,7 @@ FNAF 4 (house, no cameras):
 - Remaining unknown: only the mobile-build group numbers need confirming
   in Fusion's Event Editor against the PC .mfa (names already match).
 - Ralph is downloading Clickteam Fusion 2.5 Free Edition. Free can open the .mfa and view events, but CANNOT export HTML5 — that needs Developer + HTML5 exporter.
+- FNAF 2 hack mechanism VERIFIED 03:40 EST from its shipped files: stock index.html + stock Runtime.js (no radar code anywhere); the hack is in-game Fusion objects/events inside resources/FNAF2HTML5.cc1 > Application.ccj (`* icon` tiles + `map` + `drop button` + `check and move` + clickteam-dragdrop movement). Confirms .mfa edit + HTML5 re-export is the only path. Deployment detail: our port's game data is src/resources.zip.part1–20 (~357 MB), merged/unzipped in-browser; after re-export the new .cch goes back into resources.zip, re-split, pushed via GitHub Desktop. See HOOK.md.
 - Private repo Andy-rew09/FNAF4 has the irv77 hd_fnaf `4/` port files plus
   radar.js v2, radar.css, index.html wired to load them. Radar panel +
   hold-and-drag works in the HTML overlay.

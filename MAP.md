@@ -40,6 +40,49 @@ FNAF 4 (house, no cameras):
 - Release: drop on a location to move that animatronic there
 - No click-then-click, no opening a separate map screen
 
+## Status 2026-11-29 ~12:55 EST
+- Repo HEAD ab34b66c (12:48 run's push — message says "v2.8" but the
+  content is v2.9; the file landed 12:48–12:52 while this run was
+  starting, so the v2.9 build came from the overlapping run, not this
+  one). Local == remote verified by blob SHA on both changed files:
+  radar-bridge.js 1a5dc6c6, radar.js fdaf56e2.
+- NEW — v2.9 LIVE RADAR TRACKER (Ralph asked for it): bridge
+  getLocations() reads every animatronic's live position each call and
+  matches it to the nearest anchor read live (anchors drift with the
+  view, so no fixed lookup); tickPins broadcasts
+  `fnaf4-radar-locations` every 5th tick (~500 ms) even with zero pins
+  (no early return on empty pins — checked); radar.js v3 listens and
+  updates the small label under each tile. Freddy's label is his meter
+  (`meter N/80` from `Freddy counter` pa); Plushtrap says "Minigame
+  only"; Nightmare shares Fredbear's object. Verified this run:
+  `living room left/center/right` + `kitchen` ARE real night-frame
+  objects (Movement #0, offsets 546,153,918–546,155,085 in the 418-pair
+  inventory), so the tracker can report Living Room / Kitchen when
+  Bonnie/Chica walk there. TRACK_RADIUS 60 px is safe: hall near/far
+  are 55 px apart but nearest-wins, and a dragged sprite sits exactly
+  on its anchor (distance 0).
+- New harness scratch/test-tracker.js (from the overlapping run):
+  21/21 PASS, 0 FAIL — room matching, near/far disambiguation, hidden,
+  Freddy meter, Plushtrap, Nightmare=Fredbear, broadcast event shape,
+  exactly 1 broadcast per 5 ticks.
+- OPEN ANOMALY CLOSED — Bonnie/Chica Sa[0]=2 vs solver "Random(0,1)":
+  the bound was never a proven write. sim-fnaf4.ts stepDraws() only
+  CONSUMES the draws (`this.rng.int(0, 1)` return values discarded,
+  except Fredbear's which sets fbDir) and never writes them into any
+  Sa[0]; fnaf4.ts documents no g229 AV0 write at all. Live 2 just
+  means the real event writes a wider range (or animation writes AV0).
+  No bridge impact — AV0 is never read or written by the bridge.
+  Nothing left to chase here.
+- Harnesses re-run, all green: E2E 42/42, sequential 27/27, population
+  19/19, robustness 19/19, pinning 22/22, tracker 21/21, mid-turn
+  11/11. Total 161/161, 0 FAIL. Syntax checks OK.
+- Pushed to Andy-rew09/FNAF4: MAP.md.
+- Still blocked on: Ralph's live play-test of v2.8 pinning + v2.9
+  tracker — pull via GitHub Desktop, hard refresh, drag Bonnie to
+  Left Door and open it; tiles should now also show live locations.
+  Not a permanent block; cron keeps running. Ralph is awake and
+  play-testing; no new message sent this run (nothing actionable new).
+
 ## Status 2026-11-29 ~12:35 EST
 - Repo HEAD was 9ef257df (12:28 run's v2.7 push); Ralph is LIVE
   play-testing (not asleep) — pulled v2.7, probe ran, drag tried.

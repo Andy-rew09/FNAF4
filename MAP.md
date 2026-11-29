@@ -40,7 +40,23 @@ FNAF 4 (house, no cameras):
 - Release: drop on a location to move that animatronic there
 - No click-then-click, no opening a separate map screen
 
-## Status 2026-11-29 ~02:13 EST
+## Status 2026-11-29 ~02:20 EST
+- The .mfa finished downloading 02:14 EST (546,476,544 bytes, valid `MFU2`
+  header) and now lives at `~/workspace/fnaf4-radar-hack/mfa/FiveNights4-90.mfa`.
+  (The earlier `mfa/` copy was a 2.4 KB Google Drive virus-scan warning page —
+  replaced with the real file 02:23 EST. Do NOT commit the .mfa: >100MB.)
+- String inspection done (`inspect_mfa.py`, plain-text only, nothing run):
+  animatronic/AI/location names are UTF-16LE in the frame section at the end
+  of the file. Findings written to `HOOK.md` and pushed to the repo.
+- Night-frame object inventory extracted 02:20 EST (418 name+`Movement #0`
+  pairs across all frames; night frame at offsets 546,145,080–546,170,635):
+  AI controllers, location anchors, state counters, attack triggers — see
+  HOOK.md "Night-frame object inventory".
+- Remaining unknown: which alterable value / counter index inside each
+  `* AI` object holds its current location — not in any string; read it in
+  Fusion's Event Editor (Free edition can view it) or with an MFA event
+  parser. That is the next step before the exact edit can be written.
+- Ralph is downloading Clickteam Fusion 2.5 Free Edition. Free can open the .mfa and view events, but CANNOT export HTML5 — that needs Developer + HTML5 exporter.
 - Private repo Andy-rew09/FNAF4 has the irv77 hd_fnaf `4/` port files plus
   radar.js v2, radar.css, index.html wired to load them. Radar panel +
   hold-and-drag works in the HTML overlay.
@@ -52,7 +68,8 @@ FNAF 4 (house, no cameras):
   - Auto-Detect then succeeded: "Reading finished in 2.7331744 seconds", MFA Parser finished in 2.6792967 seconds.
   - Output: `FiveNights4-90.mfa` (over 100MB — too large for GitHub, do NOT commit it; GitHub Desktop warns >100MB).
   - Ralph uploaded it to Google Drive: https://drive.google.com/file/d/1qqitNV8AWKa9PseYBP08Bm1qvEWZNzBX/view?usp=sharing
-  - A cloud-browser download of that .mfa was started 02:10 EST, stuck on Google's virus-scan warning page; "Download anyway" was re-sent 02:13 EST. Awaiting the finished file in ~/workspace/browser_downloads/.
+  - A cloud-browser download of that .mfa finished 02:14 EST; the real file
+    is now in `~/workspace/fnaf4-radar-hack/mfa/` (see status above).
 - Ralph is downloading Clickteam Fusion 2.5 Free Edition. Free can open the .mfa and view events, but CANNOT export HTML5 — that needs Developer + HTML5 exporter.
 - Ralph's rule (2026-11-29): for FNAF 4, Ralph uploads files himself; Muse tells him what to upload and sorts after, no Muse downloads. Do not start new downloads of game files.
 - A 15-min cron `fnaf4-radar-hack-work` (goal:fnaf-4-radar-hack-port) continues this work while Ralph sleeps, and MUST disable itself once the radar drag actually moves animatronics in the port, is verified, and is uploaded — or if permanently blocked.

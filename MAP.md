@@ -40,6 +40,38 @@ FNAF 4 (house, no cameras):
 - Release: drop on a location to move that animatronic there
 - No click-then-click, no opening a separate map screen
 
+## Status 2026-11-29 ~09:50 EST
+- Repo HEAD a49809bd (09:35 run's own MAP.md commit); nothing new from Ralph.
+- New substantive step — SEQUENTIAL-MOVE HARNESS (scratch/test-sequential-moves.js):
+  the E2E harness only ever tested single isolated drags, so a stale-tag /
+  double-attack / non-idempotent bug between consecutive drags would have
+  slipped through. New harness drives the REAL radar.js + radar-bridge.js
+  through a full multi-drag session: 22/22 PASS, 0 FAIL, no bug found, no
+  bridge change needed. Proven: Bonnie left-hall -> left-door transitions
+  AV5 1 -> 2 with position updating (250,150 -> 300,150); repeating the
+  same drag is idempotent and still returns true; Foxy closet -> bedroom
+  transitions AV2 5 -> 10 without moving her position; Chica closet -> bed
+  are position-only and leave the shared AV5 tag untouched (stays 2);
+  Freddy bedroom twice leaves the counter at 80 (no attack stacking);
+  Bonnie bedroom while parked at left-door fires the attack (AV7=1 +
+  force turn=1) and her position stays at the door anchor; full-session
+  snapshot shows Fredbear/anchors untouched.
+- Second check — DOUBLE-LOAD / DUPLICATE-LISTENER CLOSED: index.html
+  calls wedone() exactly once, at the end of the boot promise chain
+  (:337), with no re-entry path (the `.selection` div is just the
+  loading screen, hidden at :275). The bridge script is appended once
+  per page load, so `window.addEventListener('fnaf4-radar-move', ...)`
+  can never double-register and one drop can never fire move() twice.
+  No guard needed. (Bridge reads `window.__fnaf4Runtime` dynamically,
+  so even a hypothetical re-load would act on the current runtime.)
+- Re-ran syntax checks + E2E harness (35/35 PASS) + population probe
+  (19/19 PASS) + robustness (12/12 PASS).
+- Pushed to Andy-rew09/FNAF4: MAP.md.
+- Still blocked on: live play-test — Ralph runs
+  `__fnaf4RadarBridge.probe()` in the console on a night frame, pastes
+  the report, then drags a tile. Not a permanent block; cron keeps
+  running. Ralph is asleep; no message sent.
+
 ## Status 2026-11-29 ~09:35 EST
 - Repo HEAD still 4778afaa (09:20 run's own MAP.md commit); nothing new from Ralph.
 - New substantive step — MISSING-OBJECT ROBUSTNESS + BUGFIX (v2.4):

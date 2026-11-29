@@ -40,6 +40,61 @@ FNAF 4 (house, no cameras):
 - Release: drop on a location to move that animatronic there
 - No click-then-click, no opening a separate map screen
 
+## Status 2026-11-29 ~12:35 EST
+- Repo HEAD was 9ef257df (12:28 run's v2.7 push); Ralph is LIVE
+  play-testing (not asleep) — pulled v2.7, probe ran, drag tried.
+- LIVE PROBE WORKED — FIRST LIVE CONFIRMATION: probe() v2.7 returned
+  ok:true, frameObjects 1000, liveCount 72, missing: [] — all 12 bridge
+  objects found live on the night frame, each exactly once. Real values:
+  Bonnie Se 47 type 2 at (592,-98), AV[0]=2; Chica Se 58 type 2 at
+  (592,-98), AV[0]=2; foxy Se 112 type 2 at (592,-98), AV[0]=6;
+  Fredbear Se 76 type 2 at (823,-76), AV[0]=2, AV[13]=2; left hall near
+  (915,155), right hall near (1025,155), left hall far (915,100), right
+  hall far (1025,100), in closet (970,98) AVs all 0, on bed (972,206)
+  AVs all 0; force turn type 7 counter pa 0, min/max +/-999999999;
+  Freddy counter type 7 pa 0, same min/max. All AV arrays length 26.
+  The three inactive animatronics park at the same off-screen spot
+  (592,-98) — the game's own staging position, matching the bridge's
+  expectation that a poke away from there is visible. v2.7's
+  rt.Pc frame path is now proven live, verbatim-verified against the
+  shipped Runtime.js this run too (Sd: ma.Pc = new l(...), ma = the
+  Runtime instance; app.G = new h(this); h.Kt allocates frame.H;
+  app.Oc = new ed with nk()/Qv names) — no leftover runtime.G/Oc
+  references in the bridge.
+- LIVE DRAG REPORT — Ralph dragged Nightmare Bonnie -> left-hall, then
+  opened the left door: "nothing happens". Console showed
+  `[FNAF4 Radar] Nightmare Bonnie -> left-hall`. DIAGNOSIS, two parts:
+  (1) That line is radar.js's drop log — it prints on EVERY drop
+  whether or not the bridge's move() succeeds. The bridge's own lines
+  (`[radar-bridge] move request / set position: Bonnie -> (915, 100)`)
+  are what say if the write landed; Ralph didn't paste those.
+  (2) Left-hall = the FAR anchor (915,100), and the hall is dark
+  without the flash: sim's viewingLeftHall = atLeftDoor AND (flashing
+  OR peek). Opening the door alone never shows someone at hall-far —
+  you have to FLASH the hall to see her there. So "nothing happens"
+  is consistent with a move that WORKED and was checked the wrong way.
+  Left Door = the NEAR anchor (915,155), right at the door, visible on
+  open without a flash. Told Ralph: flash the hall, or drag to Left
+  Door instead — and the decisive test: drag again, run probe() right
+  away, paste it + the [radar-bridge] lines. If Bonnie reads (915,100)
+  and `in closet` AV5 = 1, the write landed and persisted; if she's
+  back at (592,-98), the game reverted it or the write failed.
+- OPEN ANOMALY (not the drag issue): live Bonnie/Chica Sa[0] = 2, but
+  the solver's g229 says their AV0 is drawn Random(0,1) every second —
+  2 is outside that range. Foxy Sa[0]=6 (fits Random(0,9)) and
+  Fredbear Sa[0]=2 (fits Random(0,1)+1) match the sim. So either the
+  g229 draws target a different object than the sprite, or Sa[0] is
+  also written by animation/zone code the sim doesn't price ("feed
+  animation"). Flagged for a later run; no bridge change — AV0 is never
+  read or written by the bridge.
+- Harnesses re-run, all green: E2E 42/42, sequential 27/27, population
+  19/19, robustness 19/19, mid-turn 11/11. Total 118/118, 0 FAIL.
+  Syntax checks OK.
+- Pushed to Andy-rew09/FNAF4: MAP.md.
+- Still blocked on: Ralph's post-drag probe — drag again, probe right
+  away, paste probe + [radar-bridge] lines. Then a drag to Left Door
+  (near) to confirm visible movement.
+
 ## Status 2026-11-29 ~12:20 EST
 - Repo HEAD was 98bc6ac1 (12:05 run's own MAP.md commit); nothing new from Ralph.
 - New substantive check — EVENTS ACTUALLY REFERENCE ALL 12 BRIDGE OBJECTS

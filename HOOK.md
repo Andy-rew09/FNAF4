@@ -442,6 +442,39 @@ Harnesses: E2E 41/41, sequential 26/26, population 19/19, robustness
 19/19 (new: bedroom with missing animatronic / missing park anchor
 both clean no-ops). Still untested in the live game.
 
+### v2.5 citations verified verbatim + counter-play windows (2026-11-29 ~10:20 EST)
+Every group cited for v2.5 was re-checked word-for-word against the
+local solver copy (`reference-fnaf-solver/fnaf4.ts` + `sim-fnaf4.ts`) —
+g447, g478, g485/g481, g554/g555, g556/g557, g558, g374, g375/g376,
+g589, g590/g591, g282/g283, g464/g465/g467/g468/g469, g101–g103, g438,
+g439, g397/g401. All match; no citation error found. The check also
+turned up three genuine counter-play windows — the game's own rules,
+not bridge bugs, so no code change; the bridge already does the best
+possible thing (park + flag + force turn in one synchronous write):
+
+- **Chica's AV7 can never be wiped.** `chicaAV7` is written in exactly
+  three places in the sim: init 0, set by g480, read by the bed-turn
+  kill. g478 clears only her AV6 (and only below 20); g481 clears only
+  her AV6. No group touches her AV7. Once the bridge sets it, the
+  Chica bedroom attack cannot be countered by leaving the halls or
+  flashing the hall — the most robust of the three bedroom attacks.
+- **Bonnie, one-frame window:** step order in a frame is stepBedroom
+  *before* stepForcedTurn. If the player is flashing the left hall in
+  the exact frame after the drop, g485 clears AV7 before g589's turn
+  begins, and the turn resolves as the g374 clean exit. The turn itself
+  can't be interrupted this way (no hall view mid-turn).
+- **Fredbear, one-frame window:** if the player is viewing the bed at
+  drag time, g526/g527 bounces him off the bed the next frame, then
+  g554/g555 clears AV6 before the fredcheck resolves — clean exit.
+- **Foxy, ~1 s window:** if the player is holding the closet shut at
+  drag time, g273 bleeds AV2 10 → 9 in about a second and `foxy got
+  you` clears before any arrival (g101–g103) or bed-turn (g438).
+  There is no per-frame "standing anywhere with `foxy got you`"
+  kill — it fires only on arrival at a non-hub station or a bed-turn
+  finish, so a player parked at the hub survives until they move.
+- Freddy's defuse (g465: counter < 80 AND Fredbear AI = 0) was already
+  documented above and re-confirmed verbatim.
+
 ### v2.2: Freddy has no night-frame object (04:50 EST, harness-verified, still untested live)
 Cross-checking every name the bridge looks up against the night-frame
 object inventory (`mfa-inspection/object-name-movement-pairs.txt`, 418

@@ -266,7 +266,10 @@
             const script = document.createElement('script');
             script.src = 'src/Runtime.js';
             script.onload = () => {
-                new Runtime("MMFCanvas", runtimecanvas);
+                window.__fnaf4Runtime = new Runtime("MMFCanvas", runtimecanvas);
+                const bridge = document.createElement('script');
+                bridge.src = 'radar-bridge.js';
+                document.head.appendChild(bridge);
             };
             document.getElementById('MMFCanvas').style.display = 'block';
             document.getElementById('selection').style.display = 'none';

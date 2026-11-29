@@ -40,7 +40,19 @@ FNAF 4 (house, no cameras):
 - Release: drop on a location to move that animatronic there
 - No click-then-click, no opening a separate map screen
 
-## Status 2026-11-29 ~04:20 EST
+## Status 2026-11-29 ~04:35 EST
+- BUGFIX (v2.1): radar.js fires drops with the tile's DISPLAY name
+  ('Nightmare Bonnie'), but bridge v2's move() looked up short keys
+  ('bonnie') — every drag would have no-op'd. Found by cross-checking
+  radar.js event payloads against move()'s lookup (no live test yet).
+  v2.1 adds NAME_ALIASES normalization in move() so both forms work.
+  Verified with a stubbed-runtime harness (scratch/test-bridge-v2.1.js):
+  8/8 checks pass — Bonnie left-door (pos + AV5=2), Foxy closet (AV2=5),
+  Freddy bedroom (counter=80), Bonnie bedroom (AV7=1 + force turn=1),
+  Nightmare drives Fredbear, Plushtrap no-op, probe() report shape.
+  Still UNTESTED live: needs Ralph to run probe() on a night frame,
+  then drag a tile. If the poke works, the .mfa edit + Fusion Developer
+  re-export block disappears entirely.
 - NEW: radar-bridge.js v2 — field paths STATICALLY VERIFIED against the
   port's own shipped src/Runtime.js (Fusion HTML5 Exporter Build 291.2),
   all 16 checks pass: live objects = `app.G.H`, names =

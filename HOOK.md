@@ -386,6 +386,22 @@ Why it might work:
   in the loaded .cch data), so it does not depend on the minified field
   names. `probe()` dumps the paths + sibling structure for each hit.
 
+### v2.1: drag-name bugfix (04:35 EST, harness-verified, still untested live)
+v2 had a wiring bug that would have made every drag a no-op: radar.js
+fires the drop event with the tile's display name (`Nightmare Bonnie`,
+`Nightmare`, `Plushtrap`), but `move()` looked up short keys
+(`bonnie`, `nightmare`) — `ANIMATRONICS['nightmare bonnie']` is
+undefined, so `move()` returned false on every tile drop. Found by
+cross-checking radar.js's event payload against `move()`'s lookup.
+v2.1 adds `NAME_ALIASES` normalization inside `move()` (both full and
+short names now work). Verified with a stubbed-runtime harness
+(`scratch/test-bridge-v2.1.js`, node, fake `G.H`/`Oc.nk`): 8/8 checks
+pass — Bonnie left-door (position + `in closet` AV5=2), Foxy closet
+(AV2=5), Freddy bedroom (counter=80), Bonnie bedroom (AV7=1 +
+`force turn`=1), Nightmare drives Fredbear, Plushtrap no-op, probe()
+report shape. This proves the wiring logic, not the live game — the
+play-test below is still the remaining step.
+
 ### v2: field paths verified against the port's own Runtime.js (04:20 EST)
 The v1 bridge guessed at field paths with a generic deep scan. v2 was
 rewritten after reading the port's shipped `src/Runtime.js` (324,336 B,

@@ -40,6 +40,15 @@ FNAF 4 (house, no cameras):
 - Release: drop on a location to move that animatronic there
 - No click-then-click, no opening a separate map screen
 
+## Status 2026-11-29 ~06:20 EST
+- Repo HEAD still 9f145ae0 (06:05 run); nothing new from Ralph. Local ==
+  remote verified on all 7 files (git blob SHAs match exactly).
+- Re-ran syntax checks + E2E harness: still 18/18 PASS.
+- No static verification gap remains. Still blocked on: live play-test —
+  Ralph runs `__fnaf4RadarBridge.probe()` in the console on a night
+  frame, pastes the report, then drags a tile. Not a permanent block;
+  cron keeps running. Ralph is asleep; no message sent.
+
 ## Status 2026-11-29 ~06:05 EST
 - Repo HEAD still cabff8ba (05:50 run); nothing new from Ralph. Local ==
   remote verified (HEAD matches).

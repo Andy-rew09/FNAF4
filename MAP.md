@@ -40,6 +40,30 @@ FNAF 4 (house, no cameras):
 - Release: drop on a location to move that animatronic there
 - No click-then-click, no opening a separate map screen
 
+## Status 2026-11-29 ~08:20 EST
+- Repo HEAD still 7ae46bd9 (08:05 run); nothing new from Ralph.
+- New substantive step — POPULATION PROBE TEST (scratch/test-population-probe.js,
+  local only): the real radar.js + radar-bridge.js run against a stubbed
+  runtime holding ALL 418 objects from the .mfa night-frame inventory
+  (not just the 12 the bridge needs), plus hostile extras (2 null slots,
+  1 Se-less object). 19/19 PASS, 0 FAIL. probe() finds all 12 bridge
+  names exactly once each in the crowd (they're also unique across the
+  whole inventory — 1 hit each in the 418-pair file, so no duplicate-name
+  ambiguity even across frames); liveObjects() groups duplicates
+  correctly (15x 'Active', 22x 'Movement #0', 271 distinct names);
+  Bonnie right-door move changed exactly 2 objects (Bonnie + `in closet`
+  AV5 tag) out of 421, Foxy bedroom changed exactly 1. probe() does not
+  throw on counters/strings with no AV array. Two harness bugs found and
+  fixed along the way (inventory lines vary: some lack the [Type]
+  bracket; counter pa override wasn't applied) — bridge code untouched,
+  no bridge change needed.
+- Re-ran syntax checks + E2E harness: still 35/35 PASS.
+- Pushed to Andy-rew09/FNAF4: MAP.md.
+- Still blocked on: live play-test — Ralph runs
+  `__fnaf4RadarBridge.probe()` in the console on a night frame, pastes
+  the report, then drags a tile. Not a permanent block; cron keeps
+  running. Ralph is asleep; no message sent.
+
 ## Status 2026-11-29 ~08:05 EST
 - Repo HEAD still f5935ad2 (07:50 run); nothing new from Ralph.
 - New substantive step — E2E harness extended to the FULL move matrix:

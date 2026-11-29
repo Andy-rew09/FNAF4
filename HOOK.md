@@ -395,6 +395,21 @@ Why it might work:
   in the loaded .cch data), so it does not depend on the minified field
   names. `probe()` dumps the paths + sibling structure for each hit.
 
+### E2E: full drop path verified (05:05 EST, 18/18 pass, still untested live)
+The v2.1/v2.2 harnesses called `move()` directly, so the radar.js ->
+CustomEvent -> bridge listener leg was never exercised. New harness
+(`scratch/test-e2e-radar-bridge.js`, node `vm`, stubbed window/document/
+Fusion runtime) loads the REAL radar.js + radar-bridge.js and simulates a
+real drop via `window.FNAF4Radar.moveAnimatronic(...)`. 18/18 pass:
+Bonnie left-door (pos + AV5=2 + dirty flags b.L/b.Pa), Foxy closet (pos +
+AV2=5), Freddy bedroom (counter=80), Bonnie bedroom (AV7=1 + force turn=1),
+Nightmare drives Fredbear, Plushtrap bedroom no-op (zero writes), Chica
+bed, probe() finds all 12 names with Freddy counter pa=80. The event
+wiring, name normalization through the real event path, and the
+`window.__fnaf4RadarMove` record are all proven — only the live game
+remains: Ralph runs `__fnaf4RadarBridge.probe()` on a night frame, then
+drags a tile.
+
 ### v2.2: Freddy has no night-frame object (04:50 EST, harness-verified, still untested live)
 Cross-checking every name the bridge looks up against the night-frame
 object inventory (`mfa-inspection/object-name-movement-pairs.txt`, 418

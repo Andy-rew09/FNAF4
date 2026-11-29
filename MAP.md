@@ -40,6 +40,27 @@ FNAF 4 (house, no cameras):
 - Release: drop on a location to move that animatronic there
 - No click-then-click, no opening a separate map screen
 
+## Status 2026-11-29 ~06:50 EST
+- Repo HEAD eea67172 = the 06:35 run's own MAP.md commit (parent 4dc0fe27);
+  nothing new from Ralph. Local == remote verified on all 7 files (git
+  blob SHAs match exactly).
+- New substantive check: PLAYTEST.md cross-checked line-by-line against
+  the actual bridge code — all claims accurate, no fix needed:
+  probe() logs `PROBE REPORT (copy this): ` + JSON report; the
+  `PROBE FAILED: window.__fnaf4Runtime is not set` prefix matches;
+  index.html:269 sets `window.__fnaf4Runtime` before the bridge inject
+  at :271, so the failure case shouldn't trigger on a normal load;
+  probe()'s name list covers every object PLAYTEST names (Bonnie, Chica,
+  foxy, Fredbear, `in closet`, `on bed`, hall near/far anchors, `Freddy
+  counter`, `force turn`); log() prepends `[radar-bridge]` so the
+  `[radar-bridge] move ...` line is real; Freddy bedroom attack =
+  Freddy counter 80, as PLAYTEST says.
+- Re-ran syntax checks + E2E harness: still 18/18 PASS.
+- No static verification gap remains. Still blocked on: live play-test —
+  Ralph runs `__fnaf4RadarBridge.probe()` in the console on a night
+  frame, pastes the report, then drags a tile. Not a permanent block;
+  cron keeps running. Ralph is asleep; no message sent.
+
 ## Status 2026-11-29 ~06:35 EST
 - Repo HEAD still 4dc0fe27 (06:20 run); nothing new from Ralph. Local ==
   remote verified on all 7 files (sha1 match on every file).

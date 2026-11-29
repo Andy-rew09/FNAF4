@@ -40,7 +40,17 @@ FNAF 4 (house, no cameras):
 - Release: drop on a location to move that animatronic there
 - No click-then-click, no opening a separate map screen
 
-## Status 2026-11-29 ~04:50 EST
+## Status 2026-11-29 ~05:05 EST
+- E2E HARNESS 18/18 PASS (scratch/test-e2e-radar-bridge.js): loads the REAL
+  radar.js + radar-bridge.js in a stubbed browser, simulates a real drop via
+  window.FNAF4Radar.moveAnimatronic(). Proves the full path the v2.1/v2.2
+  harnesses never covered (they called move() directly): drop ->
+  CustomEvent('fnaf4-radar-move') -> bridge listener -> live-object writes.
+  Bonnie left-door (pos + AV5=2 + dirty flags), Foxy closet (pos + AV2=5),
+  Freddy bedroom (counter=80), Bonnie bedroom (AV7=1 + force turn=1),
+  Nightmare drives Fredbear, Plushtrap bedroom no-op, Chica bed, probe()
+  finds all 12 names. Still UNTESTED live: needs Ralph to run probe() on a
+  night frame, then drag a tile. Harness stays local (scratch/), not pushed.
 - BUGFIX (v2.2): bridge assumed a `Nightmare Freddy` live object on the
   night frame — the name occurs once in the whole .mfa, in the
   challenge-menu frame (offset 546,334,401), 0 hits in the night frame.

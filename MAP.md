@@ -40,6 +40,33 @@ FNAF 4 (house, no cameras):
 - Release: drop on a location to move that animatronic there
 - No click-then-click, no opening a separate map screen
 
+## Status 2026-11-29 ~10:05 EST
+- Repo HEAD 7a368a37 (09:50 run's own MAP.md commit); nothing new from Ralph.
+- New substantive step — AI-FIGHTBACK ANSWERED + BUGFIX (v2.5): the
+  solver model (ppvaz/fnaf-solver sim, mobile v2.0.4 event dump) proves
+  nothing re-asserts sprite position per frame — zone advances happen
+  only on a passed AI roll (g284/g285, every 5 s vs Random(20)) or the
+  10 s retreat tick at hall-near (g295/g301). A poke lasts until the
+  next successful roll (~5–10 s), same as the FNAF 2 hack. But it also
+  exposed a real bedroom-attack hole: g447 clears Bonnie AV6+AV7 every
+  frame while she is not in a hall, and g554/g555 clear Fredbear AV6
+  while he is not on bed/in closet — the v2.4 attack (flag + force
+  turn only) would fizzle if the animatronic's zone was elsewhere.
+  v2.5 parks the sprite first: Bonnie -> left hall near + AV5=2,
+  Chica -> right hall near + AV5=2, Fredbear/Nightmare -> on bed — the
+  exact pre-kill state the game's own events produce. Foxy/Freddy need
+  no park (AV2-derived flag / counter rising-edge arm). Park gated
+  like v2.4: failed position write aborts the whole attack.
+- Harnesses re-run, all green: E2E 41/41 (was 35, +6 park checks),
+  sequential 26/26 (was 22, +4), population 19/19, robustness 19/19
+  (was 12, +6 new gating checks: bedroom with missing animatronic /
+  missing park anchor both clean no-ops). Total 105/105, 0 FAIL.
+- Pushed to Andy-rew09/FNAF4: radar-bridge.js v2.5 + HOOK.md + MAP.md.
+- Still blocked on: live play-test — Ralph runs
+  `__fnaf4RadarBridge.probe()` in the console on a night frame, pastes
+  the report, then drags a tile. Not a permanent block; cron keeps
+  running. Ralph is asleep; no message sent.
+
 ## Status 2026-11-29 ~09:50 EST
 - Repo HEAD a49809bd (09:35 run's own MAP.md commit); nothing new from Ralph.
 - New substantive step — SEQUENTIAL-MOVE HARNESS (scratch/test-sequential-moves.js):

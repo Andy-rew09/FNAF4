@@ -40,6 +40,40 @@ FNAF 4 (house, no cameras):
 - Release: drop on a location to move that animatronic there
 - No click-then-click, no opening a separate map screen
 
+## Status 2026-11-29 ~10:50 EST
+- Repo HEAD still 347fa669 (10:35 run's own MAP.md commit); nothing new from Ralph.
+- New substantive check — RESIDUAL AI-ROLL RISK CORRECTED TO ZERO +
+  FOXY BLEED QUANTIFIED: read the pulse-consumption code verbatim
+  (sim-fnaf4.ts:435-480, 604-660) and g447's exact condition. The
+  10:35 run's "low probability, nonzero" AI-roll risk during the
+  40-frame turn is wrong. Bonnie/Chica: a passed roll at nearL can
+  only fire the 10 s retreat tick (g295/g301) to farL, and at farL a
+  pulse moves them back to nearL (g294/g300) — no roll path out of the
+  halls exists; g447 clears only when NOT nearL AND NOT farL, so AV7
+  survives even a mid-turn retreat. The only hall exits (flash
+  g68/g84, door dismiss g342) need the player at a door, impossible
+  mid bed-turn. Fredbear: the roll action is hard-gated on position
+  (fbPulse false when on bed/closet/hall, sim-fnaf4.ts:613-616), same
+  gates on the g639-g642 teleport coin — parked on the bed, no roll
+  can move him. Net: the bedroom attack is GUARANTEED against AI
+  interference during the turn; only the player's own hall-flash /
+  bed-view inputs can counter it (turn animation likely locks those).
+  Chica immune as before. Side note: fnaf4.ts lists `in closet AV5
+  <> 2` as a Bonnie/Chica roll gate, but the sim's implemented gate is
+  listening/door-shut/interlock only — conclusion holds under either
+  reading. Foxy bleed quantified: foxyDecay Every(1000) = exactly 1
+  AV2 per 1000 ms while atCloset && closetShut, so at most one tick
+  can land in the 667 ms turn, ~67% tick-phase chance only if the
+  player is already holding the closet shut at drop time, 0%
+  otherwise. No bridge change.
+- Harnesses re-run, all green: E2E 41/41, sequential 26/26, population
+  19/19, robustness 19/19. Total 105/105, 0 FAIL.
+- Pushed to Andy-rew09/FNAF4: HOOK.md + MAP.md.
+- Still blocked on: live play-test — Ralph runs
+  `__fnaf4RadarBridge.probe()` in the console on a night frame, pastes
+  the report, then drags a tile. Not a permanent block; cron keeps
+  running. Ralph is asleep; no message sent.
+
 ## Status 2026-11-29 ~10:35 EST
 - Repo HEAD still ce0cf4f5 (10:20 run's own MAP.md commit); nothing new from Ralph.
 - New substantive check — KILL-RESOLUTION PATH VERIFIED + COUNTER-PLAY

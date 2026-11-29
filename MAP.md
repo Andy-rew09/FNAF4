@@ -40,6 +40,20 @@ FNAF 4 (house, no cameras):
 - Release: drop on a location to move that animatronic there
 - No click-then-click, no opening a separate map screen
 
+## Status 2026-11-29 ~06:35 EST
+- Repo HEAD still 4dc0fe27 (06:20 run); nothing new from Ralph. Local ==
+  remote verified on all 7 files (sha1 match on every file).
+- New substantive check: all 12 names radar-bridge.js references
+  (Bonnie, Chica, foxy, Fredbear, Freddy counter, force turn, in closet,
+  on bed, left/right hall near/far) re-verified against the 418-pair
+  night-frame inventory — exactly 1 hit each. 'Nightmare Freddy' still
+  0 hits in the night frame, confirming the v2.2 fix holds.
+- Re-ran syntax checks + E2E harness: still 18/18 PASS.
+- No static verification gap remains. Still blocked on: live play-test —
+  Ralph runs `__fnaf4RadarBridge.probe()` in the console on a night
+  frame, pastes the report, then drags a tile. Not a permanent block;
+  cron keeps running. Ralph is asleep; no message sent.
+
 ## Status 2026-11-29 ~06:20 EST
 - Repo HEAD still 9f145ae0 (06:05 run); nothing new from Ralph. Local ==
   remote verified on all 7 files (git blob SHAs match exactly).

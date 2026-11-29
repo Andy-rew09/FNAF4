@@ -1,4 +1,4 @@
-// radar-bridge.js — FNAF 4 radar: direct runtime poke (v2.2)
+// radar-bridge.js — FNAF 4 radar: direct runtime poke (v2.3)
 // ---------------------------------------------------------------------------
 // Purpose: make a radar drag actually move an animatronic in the live HTML5
 // port WITHOUT editing the .mfa and WITHOUT a Fusion re-export.
@@ -17,6 +17,19 @@
 // that fires Fusion "Set Global Value" actions would throw. Writing the
 // live object's fields directly sidesteps the action system entirely.
 //
+// STATUS 2026-11-29 ~07:20 EST: v2.3. Persistence proof + moved-flag fix.
+//   - PROVEN: every animatronic/anchor object in the night frame is
+//     Movement #0 in the .mfa (418-pair inventory), and in the port's
+//     Runtime.js movement type 0 = `Wa` (the static movement, Ea.Y
+//     switch case 0). Wa.move() never writes u/o — it only clears the
+//     dirty flag and calls Gf() — so a poked position is NOT overwritten
+//     by the per-frame movement step. Wa.bc/cc write u/o directly, the
+//     same as the bridge's setPosition.
+//   - FIX: Wa.bc/cc also set `obj.A.P = true` (the movement manager's
+//     "moved this frame" flag, read by the collision pass and reset by
+//     Gf). setPosition() previously skipped it. Now sets rec.A.P when a
+//     movement manager exists, so the poke is byte-equivalent to the
+//     game's own Set-Position action. Harness-verified 19/19.
 // STATUS 2026-11-29 ~04:50 EST: v2.2. Freddy's object was 'Nightmare
 // Freddy', but that name exists ONLY in the challenge-menu frame
 // (.mfa offset 546,334,401, next to 'select3' / 'beat 8' / 'any
@@ -46,7 +59,12 @@
 //     Set-Position actions (`h.bc` writes `a.u`, `h.cc` writes `a.o`,
 //     then sets `a.b.L = a.b.Pa = true`). The active-object draw method
 //     (`kd.Bb`) renders the sprite at `this.u` / `this.o`, so writing
-//     them moves the sprite on screen.
+//     them moves the sprite on screen. For static-movement (type 0)
+//     objects the actions route through `Wa.bc/cc`, which additionally
+//     set the movement manager's moved-flag (`a.A.P = true`, read by
+//     the collision pass); setPosition() mirrors that too (v2.3).
+//     Wa.move() never writes u/o, so a poked position persists across
+//     frames — proven 2026-11-29 ~07:20 EST, see v2.3 status above.
 //   - Alterable values: `obj.S` is a `Ca` instance; values live in
 //     `obj.S.Sa[N]` (getter `Dq(N)`, strings in `obj.S.re`). Proven by
 //     `Ca.prototype` (`Y` allocates `Sa`/`re`, `Dq`/`dA` read them) and
@@ -232,7 +250,7 @@
         });
         var map = liveObjects();
         var report = {
-            ok: true, version: 'v2.2-2026-11-29',
+            ok: true, version: 'v2.3-2026-11-29',
             frameObjects: fr.H.length, liveCount: fr.yb,
             found: {}, missing: []
         };
@@ -257,8 +275,9 @@
 
     // --- live writes ---------------------------------------------------------
     // Set position exactly the way the game's own Set-Position actions do
-    // (h.bc / h.cc): write u/o, then mark the movement dirty so the sprite
-    // redraws at the new spot.
+    // (h.bc / h.cc -> Wa.bc/cc for static-movement objects): write u/o,
+    // mark the movement dirty so the sprite redraws at the new spot, and
+    // set the movement manager's moved-flag (A.P) the collision pass reads.
     function setPosition(name, x, y) {
         var rec = liveRecord(name);
         if (!rec) return false;
@@ -268,6 +287,7 @@
         }
         rec.u = x; rec.o = y;
         if (rec.b) { rec.b.L = true; rec.b.Pa = true; }
+        if (rec.A) rec.A.P = true;
         log('set position: ' + name + ' -> (' + x + ', ' + y + ') via .u/.o');
         return true;
     }
@@ -388,7 +408,7 @@
         probe: probe, move: move, liveRecord: liveRecord,
         liveObjects: liveObjects, setAV: setAV, getAV: getAV,
         setPosition: setPosition, setCounter: setCounter,
-        version: 'v2.2-2026-11-29'
+        version: 'v2.3-2026-11-29'
     };
-    log('radar-bridge loaded (v2.2). Run __fnaf4RadarBridge.probe() on a night, then drag a tile.');
+    log('radar-bridge loaded (v2.3). Run __fnaf4RadarBridge.probe() on a night, then drag a tile.');
 })();

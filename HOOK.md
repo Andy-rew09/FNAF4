@@ -278,13 +278,19 @@ overlay alone — the game data must be edited first, which is what this
 file documents.
 
 ### What still blocks the verified hook
-1. Ralph opens FiveNights4-90.mfa in Fusion 2.5 Free, confirms the
-   group numbers above in the night-frame Event Editor, and adds the
-   Radar Move group.
-2. Re-export HTML5 needs Fusion 2.5 Developer + HTML5 exporter (Free
+1. **Poke path (new, preferred):** run `__fnaf4RadarBridge.probe()` in
+   the console on a night frame, paste the report, then drag a tile and
+   confirm the animatronic moves. If it works, no Fusion work is needed
+   at all — the hook ships as overlay + bridge. See "Direct runtime
+   poke" above; v2's field paths are statically verified against the
+   port's own Runtime.js.
+2. **Fallback (.mfa edit path):** only if the poke fails. Ralph opens
+   FiveNights4-90.mfa in Fusion 2.5 Free, confirms the group numbers
+   above in the night-frame Event Editor, and adds the Radar Move group.
+3. Re-export HTML5 needs Fusion 2.5 Developer + HTML5 exporter (Free
    cannot export). No legitimate re-export path exists without it —
    the .cch in the repo is compiled game data and can't be hand-edited.
-3. Then the HTML bridge + a play-test in the port verifies a drag
+4. Then the HTML bridge + a play-test in the port verifies a drag
    actually moves the animatronic.
 
 ## How the FNAF 2 hack actually works — verified from its shipped files (2026-11-29 ~03:40 EST)
@@ -358,7 +364,7 @@ Global-value actions ARE in this runtime. The bridge is NOT blocked by
 Runtime.js; the remaining block is still the .mfa edit + HTML5 re-export
 (Fusion Developer + exporter), as above.
 
-## Direct runtime poke — the no-re-export path (DRAFT 2026-11-29 ~04:10 EST)
+## Direct runtime poke — the no-re-export path (v2, paths STATICALLY VERIFIED 2026-11-29 ~04:20 EST)
 
 New idea this run: the bridge may not need the .mfa edit or the HTML5
 re-export at all. The port's Runtime.js keeps every live object in memory
@@ -380,15 +386,52 @@ Why it might work:
   in the loaded .cch data), so it does not depend on the minified field
   names. `probe()` dumps the paths + sibling structure for each hit.
 
+### v2: field paths verified against the port's own Runtime.js (04:20 EST)
+The v1 bridge guessed at field paths with a generic deep scan. v2 was
+rewritten after reading the port's shipped `src/Runtime.js` (324,336 B,
+`ma.FusionVersion = "Clickteam Fusion HTML5 Exporter Build 291.2"`).
+Every path below is proven by code in that file — not by analogy:
+
+- **Live objects:** current frame = `app.G`; its object list is `G.H`
+  (array, nulls possible; `G.yb` = live count). Creation is `h.ru(...)`,
+  which fills `H[m] = k`.
+- **Names:** each live object carries `Se` (its OI index). The editor
+  name is `app.Oc.nk(Se).Qv` — `ed.nk` maps OI -> definition record,
+  and `Qv` is the name string read by `Lb()` (chunk 17477 in `ed.Th`).
+- **Position:** `obj.u` = X, `obj.o` = Y. Proven three ways: the
+  position expressions (`Rc` evaluates `b.u`, `Qc` evaluates `b.o`),
+  the game's own Set-Position actions (`h.bc` writes `a.u`, `h.cc`
+  writes `a.o`, then sets `a.b.L = a.b.Pa = true`), and the
+  active-object draw method (`kd.Bb` renders the sprite at
+  `this.u` / `this.o`). Writing `u`/`o` + the dirty flags is exactly
+  what the game's own position action does.
+- **Alterable values:** `obj.S` is a `Ca` instance; values are
+  `obj.S.Sa[N]` (getter `Dq(N)`, strings in `obj.S.re`). Proven by
+  `Ca.prototype` (`Y` allocates `Sa`/`re`; `Dq`/`dA` read them), the AV
+  expression (`Cc` evaluates `b.S.Dq(slot)`), and the initial-values
+  loader (`h.gv`: `a.S.gs = f.Ua; a.S.Ki(...); a.S.Sa[g] = f.values[g]`).
+- **Quirk — do NOT call `S.BC`:** the set-AV method reads
+  `this.S.Sa`, but a `Ca` instance has no `.S` field, so calling it
+  would throw. v2 writes `Sa[slot]` directly (growing with `Ki()`
+  first), which is what `h.gv` does.
+- **Counters (`Freddy counter`, `force turn`):** value is `obj.pa`.
+  Proven by the counter expression (`Pc` evaluates `b.pa`) and
+  save/load (`h.gv`: `a.pa = f.value`). Direct write mirrors the
+  game's own restore path and bypasses the min/max clamp in `kn` —
+  intentional, so the radar attack can set the counter to 80 even if
+  the counter's max is lower.
+
 What is NOT yet known (needs a live play-test, Ralph or a future run):
-- Which minified property holds x/y and which array holds the AVs on the
-  live records. `probe()` reports candidates; `move()` only writes through
-  paths the probe identified, and logs every write.
+- That `G.H` is populated with these names on the night frame, the
+  anchors' `u`/`o`, and each target's `S.Sa` length. `probe()` now
+  reports all of that deterministically (no more 30k-node scan):
+  per name — OI index, type, x/y, AV length + values, counter pa/min/max.
 - Whether the game's own events fight the poke: the bridge sets position
   AND the tag together (same as the Fusion events would), so the door/flash
   logic should treat the animatronic as being there; the next AI roll may
   move it again, as in the FNAF 2 hack. Unverified until tested.
-- `radar-bridge.js` is a DRAFT: syntax-checked (`node --check` OK), never
+- `radar-bridge.js` v2: syntax-checked (`node --check` OK), all 16
+  static-verification checks pass against the shipped Runtime.js, never
   run in the live game. Play-test: open the port, reach a night, console
   `__fnaf4RadarBridge.probe()`, paste the report, then drag a tile and
   watch the console log.

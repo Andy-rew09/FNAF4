@@ -40,14 +40,23 @@ FNAF 4 (house, no cameras):
 - Release: drop on a location to move that animatronic there
 - No click-then-click, no opening a separate map screen
 
-## Status 2026-11-29 ~04:10 EST
-- NEW: direct runtime-poke path drafted — `radar-bridge.js` (probe + move,
-  listens to the `fnaf4-radar-move` event radar.js already fires) and a
-  one-line index.html change to keep `window.__fnaf4Runtime`. If the poke
-  works in a live play-test, NO .mfa edit and NO Fusion Developer re-export
-  is needed. Draft only: syntax-checked, never run in the game; needs
-  Ralph (or a future run) to run `__fnaf4RadarBridge.probe()` in the console
-  on a night frame and paste the report. See HOOK.md "Direct runtime poke".
+## Status 2026-11-29 ~04:20 EST
+- NEW: radar-bridge.js v2 — field paths STATICALLY VERIFIED against the
+  port's own shipped src/Runtime.js (Fusion HTML5 Exporter Build 291.2),
+  all 16 checks pass: live objects = `app.G.H`, names =
+  `app.Oc.nk(obj.Se).Qv`, position = `obj.u`/`obj.o` (proven by the
+  Rc/Qc position expressions, the h.bc/h.cc Set-Position actions, and
+  kd.Bb drawing the sprite at u/o), AVs = `obj.S.Sa[N]` (proven by
+  Ca.prototype + the Cc AV expression), counters = `obj.pa` (Pc
+  expression + save/load). Also found: `Ca.BC` (set-AV method) would
+  throw — it reads `this.S.Sa` on a Ca with no `.S` — so v2 writes
+  `Sa[slot]` directly like the game's own loader does. probe() is now
+  deterministic (enumerates G.H, no more 30k-node scan) and reports
+  per-name OI/type/x/y/AVs/counter. Syntax-checked, pushed to the repo.
+  Still UNTESTED live: needs Ralph (or a future run) to run
+  `__fnaf4RadarBridge.probe()` in the console on a night frame and paste
+  the report, then drag a tile. If the poke works, the .mfa edit +
+  Fusion Developer re-export block disappears entirely.
 - The .mfa finished downloading 02:14 EST (546,476,544 bytes, valid `MFU2`
   header) and now lives at `~/workspace/fnaf4-radar-hack/mfa/FiveNights4-90.mfa`.
   (The earlier `mfa/` copy was a 2.4 KB Google Drive virus-scan warning page —

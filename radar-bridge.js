@@ -1,4 +1,4 @@
-// radar-bridge.js — FNAF 4 radar: direct runtime poke (v2.3)
+// radar-bridge.js — FNAF 4 radar: direct runtime poke (v2.4)
 // ---------------------------------------------------------------------------
 // Purpose: make a radar drag actually move an animatronic in the live HTML5
 // port WITHOUT editing the .mfa and WITHOUT a Fusion re-export.
@@ -17,6 +17,13 @@
 // that fires Fusion "Set Global Value" actions would throw. Writing the
 // live object's fields directly sidesteps the action system entirely.
 //
+// STATUS 2026-11-29 ~09:35 EST: v2.4. Desync fix — the Bonnie/Chica hall
+// tag (`in closet` AV5) and Foxy's closet AV2 now only fire when the
+// position write succeeded. Harness-proven bug in v2.3: with Bonnie's
+// live object absent from the frame, a left-door drag still set AV5=2,
+// so the game's door logic would think Bonnie was at the door while her
+// sprite never moved. Robustness harness 12/12 PASS (missing animatronic
+// / missing anchor / no runtime / no frame all clean no-ops, no throws).
 // STATUS 2026-11-29 ~07:20 EST: v2.3. Persistence proof + moved-flag fix.
 //   - PROVEN: every animatronic/anchor object in the night frame is
 //     Movement #0 in the .mfa (418-pair inventory), and in the port's
@@ -250,7 +257,7 @@
         });
         var map = liveObjects();
         var report = {
-            ok: true, version: 'v2.3-2026-11-29',
+            ok: true, version: 'v2.4-2026-11-29',
             frameObjects: fr.H.length, liveCount: fr.yb,
             found: {}, missing: []
         };
@@ -384,6 +391,19 @@
         }
         var name = ANIMATRONICS[animatronic].object;
         var moved = setPosition(name, anchorRec.u, anchorRec.o);
+        // v2.4: side-effect writes only fire when the position write
+        // succeeded. Before this, a drag for an animatronic whose live
+        // object was absent from the current frame (not yet spawned /
+        // menu frame) still set the shared `in closet` AV5 tag — the
+        // game's door/flash logic would then treat Bonnie as being at
+        // the door while her sprite never moved (harness-proven:
+        // Sa[5] went 0 -> 2 with no Bonnie object in the frame).
+        // Foxy's AV2 write self-guarded (it targets foxy itself), but
+        // gate it the same way for symmetry.
+        if (!moved) {
+            log('move ' + animatronic + ' -> ' + destination + ': POSITION NOT SET (no side effects applied)');
+            return false;
+        }
         // Bonnie/Chica: also set the shared `in closet` AV5 tag so the
         // game's door/flash logic treats them as being there (HOOK.md).
         if ((animatronic === 'bonnie' || animatronic === 'chica') && HALL_TAG[destination] != null) {
@@ -393,7 +413,7 @@
         if (animatronic === 'foxy' && destination === 'closet') {
             setAV('foxy', AV_FOXY_CLOSET, 5);
         }
-        log('move ' + animatronic + ' -> ' + destination + ': ' + (moved ? 'position set' : 'POSITION NOT SET'));
+        log('move ' + animatronic + ' -> ' + destination + ': position set');
         return moved;
     }
 
@@ -408,7 +428,7 @@
         probe: probe, move: move, liveRecord: liveRecord,
         liveObjects: liveObjects, setAV: setAV, getAV: getAV,
         setPosition: setPosition, setCounter: setCounter,
-        version: 'v2.3-2026-11-29'
+        version: 'v2.4-2026-11-29'
     };
-    log('radar-bridge loaded (v2.3). Run __fnaf4RadarBridge.probe() on a night, then drag a tile.');
+    log('radar-bridge loaded (v2.4). Run __fnaf4RadarBridge.probe() on a night, then drag a tile.');
 })();

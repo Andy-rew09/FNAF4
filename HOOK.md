@@ -287,10 +287,17 @@ file documents.
 3. Then the HTML bridge + a play-test in the port verifies a drag
    actually moves the animatronic.
 
-## What is NOT the hook
-- ASCII strings in the .mfa are mostly sound-file metadata
-  ("Bathroom Door, Moves", "Copyright 2000, Sounddogs.com",
-  "Clocks Chimes Gr_02481504", "FLASHLIG_7_GEN-HDF11244", etc.).
-  Those are sounds, not animatronic locations.
-- `Runtime.js` has no radar / hack strings — the hack is in the game
-  data (.mfa / .cch), not the engine.
+## Correction 2026-11-29 ~03:20 EST — Runtime.js DOES support global values
+A 03:05 EST run claimed the port's `src/Runtime.js` "lacks Set Global
+Value support (no ACT_SETVARG, no globalValues)", so the overlay bridge
+could not work with this runtime. That is wrong — checked directly
+against `src/Runtime.js` in Andy-rew09/FNAF4 (324,336 bytes):
+- `ACT_SETVARG` appears 5 times in the action dispatcher, plus
+  `ACT_SETVARGCONST`, `ACT_ADDVARG`, `ACT_SUBVARG`.
+- `ACT_CCASETGLOBALVALUE` and `EXP_CCAGETGLOBALVALUE` are also present.
+The literal string `globalValues` does not appear — the runtime is
+minified/obfuscated, so the variable name is not a reliable test.
+Global-value actions ARE in this runtime. The bridge is NOT blocked by
+Runtime.js; the remaining block is still the .mfa edit + HTML5 re-export
+(Fusion Developer + exporter), as above.
+

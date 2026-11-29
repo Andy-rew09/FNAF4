@@ -5,11 +5,21 @@
 // and shows the move in the panel. See MAP.md for the .cch hook limit:
 // the Clickteam game data (.cch inside resources.zip) holds the real
 // animatronic location variables — this overlay alone cannot change them.
+// v3 (2026-11-29): LIVE TRACKER — each tile shows a small label with where
+// that animatronic actually is right now, from the bridge's getLocations()
+// (fired as 'fnaf4-radar-locations' every ~500 ms). Freddy's label is his
+// meter (Freddy counter / 80); Plushtrap says "Minigame only".
 (function () {
   var ANIMATRONICS = [
     'Nightmare Freddy', 'Nightmare Bonnie', 'Nightmare Chica',
     'Nightmare Foxy', 'Nightmare Fredbear', 'Nightmare', 'Plushtrap'
   ];
+  var SHORT_KEY = {
+    'Nightmare Freddy': 'freddy', 'Nightmare Bonnie': 'bonnie',
+    'Nightmare Chica': 'chica', 'Nightmare Foxy': 'foxy',
+    'Nightmare Fredbear': 'fredbear', 'Nightmare': 'nightmare',
+    'Plushtrap': 'plushtrap'
+  };
   var LOCATIONS = [
     { id: 'left-door', label: 'Left Door' },
     { id: 'right-door', label: 'Right Door' },
@@ -82,8 +92,15 @@
     ANIMATRONICS.forEach(function (name) {
       var t = document.createElement('div');
       t.className = 'tile';
-      t.textContent = name;
       t.dataset.animatronic = name;
+      var nm = document.createElement('div');
+      nm.className = 'name';
+      nm.textContent = name;
+      t.appendChild(nm);
+      var loc = document.createElement('div');
+      loc.className = 'loc';
+      loc.textContent = '—';
+      t.appendChild(loc);
       t.addEventListener('pointerdown', function (e) {
         e.preventDefault();
         dragName = name;
@@ -114,5 +131,25 @@
   } else {
     buildRadar();
   }
+
+  // Live tracker: bridge fires 'fnaf4-radar-locations' every ~500 ms with
+  // { shortKey: { location, label, detail } }. Update the small label
+  // under each tile; leave tiles alone if the bridge hasn't reported yet.
+  window.addEventListener('fnaf4-radar-locations', function (ev) {
+    var locs = (ev && ev.detail) || {};
+    var tiles = document.querySelectorAll('#fnaf4-radar .tile');
+    for (var i = 0; i < tiles.length; i++) {
+      var tile = tiles[i];
+      var key = SHORT_KEY[tile.dataset.animatronic];
+      var info = key && locs[key];
+      if (!info) continue;
+      var el = tile.querySelector('.loc');
+      if (!el) continue;
+      var text = info.label || '—';
+      if (info.detail) text += ' · ' + info.detail;
+      if (el.textContent !== text) el.textContent = text;
+    }
+  });
+
   window.FNAF4Radar = { ANIMATRONICS: ANIMATRONICS, LOCATIONS: LOCATIONS, moveAnimatronic: moveAnimatronic, buildRadar: buildRadar };
 })();

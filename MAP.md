@@ -40,6 +40,42 @@ FNAF 4 (house, no cameras):
 - Release: drop on a location to move that animatronic there
 - No click-then-click, no opening a separate map screen
 
+## Status 2026-11-29 ~11:05 EST
+- Repo HEAD d05384e9 (10:50 run's own commits); nothing new from Ralph.
+- New substantive step — BUGFIX (v2.6): Foxy bedroom attack now ALSO
+  sets `force turn` = 1. Read verbatim from the solver sim: AV2 = 10
+  alone only sets `foxy got you` (g282/g283, re-derived every frame);
+  the kill then waits for the player's next move — g439 raises the
+  forced turn only when the player is at the bed, g101–g103 kill on
+  arrival at any non-hub station. A player camped at a door could stand
+  still and never trigger it (only other exits: the ~1 s closet-shut
+  bleed g273, already documented, and whatever the other animatronics
+  do). g589's forced turn fires "from anywhere" (stepForcedTurn:
+  forceTurn + turning === 0 begins the bed turn) and resolveBedTurn
+  reads `foxy got you` at the turn's finish (g438), so the added write
+  makes the Foxy bedroom kill immediate and unconditional — same
+  one-write shape as the other four attacks. No park step needed for
+  Foxy (unchanged: no AV2 clear exists).
+- Second verification — FREDDY RISING-EDGE HOLE CLOSED: counter = 80
+  has no already->=80 hole. BLACK_FLASH armAt = 80, framesMin = 50,
+  framesRandom = 100 (fnaf4.ts:196-198); if the counter is already
+  >= 80 the black flash is already burning or already resolved (player
+  dead); the only defuse (g465) needs the counter < 80, which resets
+  counterWas80, so setting 80 always re-arms. No bridge change for
+  Freddy.
+- Harnesses re-run, all green: E2E 42/42 (was 41, +1 Foxy force-turn
+  check), sequential 27/27 (was 26, +1; Bonnie step-6 force-turn
+  assertion re-armed first since Foxy's v2.6 write now precedes it),
+  population 19/19 (Foxy bedroom now changes exactly 2 objects:
+  foxy + force turn), robustness 19/19. Total 107/107, 0 FAIL.
+  (The two FAIL lines in the robustness log are expected probe-failure
+  log text from the no-runtime/no-frame checks, not check failures.)
+- Pushed to Andy-rew09/FNAF4: radar-bridge.js v2.6 + HOOK.md + MAP.md.
+- Still blocked on: live play-test — Ralph runs
+  `__fnaf4RadarBridge.probe()` in the console on a night frame, pastes
+  the report, then drags a tile. Not a permanent block; cron keeps
+  running. Ralph is asleep; no message sent.
+
 ## Status 2026-11-29 ~10:50 EST
 - Repo HEAD still 347fa669 (10:35 run's own MAP.md commit); nothing new from Ralph.
 - New substantive check — RESIDUAL AI-ROLL RISK CORRECTED TO ZERO +

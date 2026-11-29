@@ -358,6 +358,47 @@ Global-value actions ARE in this runtime. The bridge is NOT blocked by
 Runtime.js; the remaining block is still the .mfa edit + HTML5 re-export
 (Fusion Developer + exporter), as above.
 
+## Direct runtime poke — the no-re-export path (DRAFT 2026-11-29 ~04:10 EST)
+
+New idea this run: the bridge may not need the .mfa edit or the HTML5
+re-export at all. The port's Runtime.js keeps every live object in memory
+with its position + alterable values. A page script that can reach the
+runtime instance can write those fields directly — the same state the
+game's own events write — so a drag could move Bonnie/Chica/Foxy/Fredbear
+and set the AV5/AV2/AV6/`Freddy counter` slots without any game-data edit.
+
+Why it might work:
+- `window.Runtime` is the app constructor; `new Runtime(...)` returns the
+  app instance. index.html previously discarded it — now stores it as
+  `window.__fnaf4Runtime` (one-line change) and loads `radar-bridge.js`.
+- The sprite class keeps plain numeric `x`/`y` (DeepWiki on the
+  irv77/FnafLauncher runtime: class `h`, `x`, `y`, `A` = parent app).
+  Alterable values live in a numeric array on/near each object record.
+- The bridge finds objects by scanning the runtime graph for their editor
+  names (`Bonnie`, `Chica`, `foxy`, `Fredbear`, `in closet`,
+  `left hall near`, `Freddy counter`, `force turn` — strings that survive
+  in the loaded .cch data), so it does not depend on the minified field
+  names. `probe()` dumps the paths + sibling structure for each hit.
+
+What is NOT yet known (needs a live play-test, Ralph or a future run):
+- Which minified property holds x/y and which array holds the AVs on the
+  live records. `probe()` reports candidates; `move()` only writes through
+  paths the probe identified, and logs every write.
+- Whether the game's own events fight the poke: the bridge sets position
+  AND the tag together (same as the Fusion events would), so the door/flash
+  logic should treat the animatronic as being there; the next AI roll may
+  move it again, as in the FNAF 2 hack. Unverified until tested.
+- `radar-bridge.js` is a DRAFT: syntax-checked (`node --check` OK), never
+  run in the live game. Play-test: open the port, reach a night, console
+  `__fnaf4RadarBridge.probe()`, paste the report, then drag a tile and
+  watch the console log.
+
+If the poke works, the .mfa edit + Developer re-export block disappears
+entirely and the hook ships as overlay + bridge only. If it doesn't (e.g.
+positions are recomputed from zone state every frame, or the AV array
+can't be reached), fall back to the .mfa edit + re-export plan above —
+that plan stays valid and unchanged.
+
 ## Correction to the correction, 2026-11-29 ~03:35 EST
 The 03:20 run's follow-up check was right in substance, and the
 correction above was too hasty: `ACT_SETVARG` is *referenced* 5 times

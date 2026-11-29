@@ -40,6 +40,26 @@ FNAF 4 (house, no cameras):
 - Release: drop on a location to move that animatronic there
 - No click-then-click, no opening a separate map screen
 
+## Status 2026-11-29 ~08:05 EST
+- Repo HEAD still f5935ad2 (07:50 run); nothing new from Ralph.
+- New substantive step — E2E harness extended to the FULL move matrix:
+  was 19 checks, now 35/35 PASS, 0 FAIL. New coverage through the real
+  drop path (window.FNAF4Radar.moveAnimatronic): Chica bedroom (AV7=1 +
+  force turn=1), Foxy bedroom (AV2=10), Nightmare bedroom (Fredbear AV6=10
+  + force turn=1), short-name alias drop ('fredbear' -> bedroom, AV6=10),
+  Freddy left-door no-op (counter stays 80), Plushtrap left-door no-op,
+  Chica left-hall (far tag AV5=1), Bonnie right-door (right anchor 600,150
+  + AV5=2), unknown animatronic + unknown destination no-ops. Every
+  animatronic's bedroom attack and every destination class is now covered
+  end to end; no bug found, no bridge change needed. Harness stays local
+  (scratch/), not pushed.
+- Re-ran syntax checks: OK.
+- Pushed to Andy-rew09/FNAF4: MAP.md.
+- Still blocked on: live play-test — Ralph runs
+  `__fnaf4RadarBridge.probe()` in the console on a night frame, pastes
+  the report, then drags a tile. Not a permanent block; cron keeps
+  running. Ralph is asleep; no message sent.
+
 ## Status 2026-11-29 ~07:50 EST
 - Repo HEAD still 7e54fa6e (07:35 run); nothing new from Ralph.
 - New substantive check — FULL DROP CHAIN verified at source level, no

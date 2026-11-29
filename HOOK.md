@@ -38,15 +38,16 @@ Freddy` sprite named elsewhere in the frame).
 `3leave`, `follow`, `run to left` / `run to right` / `run to center` /
 `run back`, `reset`, `anchor create 1`.
 
-**What string inspection cannot give:** which alterable value / counter
-index inside each `* AI` object holds its current location. That number
-lives in the binary event chunk, not in any string. Two ways to read it:
-1. Open the .mfa in Clickteam Fusion 2.5 (Free edition can view events)
-   and look at the events for each `* AI` object — the condition that
-   compares its value to a stage number is the variable. This is the
-   practical route.
-2. An MFA event parser (e.g. mmfparser — not on PyPI, would need its
-   GitHub source; not attempted this run).
+**What string inspection cannot give — SOLVED 2026-11-29 ~02:35 EST:**
+the alterable-value slot per animatronic is now identified from the
+published reverse-engineered event sheet (ppvaz/fnaf-solver, mobile
+v2.0.4, frame 03-04-level): Bonnie/Chica position = object X/Y +
+`in closet` AV5 tag (0/1/2 = not-in-hall/far/near); Foxy = zones +
+AV2 closet aggression; Fredbear = zones + AV6 dwell; Freddy = the
+`Freddy counter` meter. Full per-animatronic × destination edit with
+group numbers is in "Exact Fusion edit" below. Every object name was
+verified present in OUR .mfa's night frame; only the mobile-build group
+numbers still need confirming in Fusion's Event Editor.
 
 ## Key result
 Animatronic names are NOT plain ASCII in the .mfa — they are UTF-16LE.
@@ -139,35 +140,152 @@ Use the game's own location names above for the Fusion edit:
 | right-hall | `right hall near` (or far, then near) |
 | bedroom (you) | `freddy bedroom attack` / `bonnie bedroom attack` — trigger the bedroom attack / jumpscare for that animatronic |
 
-## Exact Fusion edit (in Clickteam Fusion 2.5, open FiveNights4-90.mfa)
-1. Open the `.mfa`, go to the main night frame, open the **Event Editor**.
-2. Find the events for each `* AI` object (`Freddy AI`, `Bonnie AI`,
-   `Chica AI`, `Foxy AI`, `Fredbear AI`). Note which counter / alterable
-   value holds its current location / stage — that is the variable the
-   radar must set.
-3. Add one new event group, "Radar Move", with one event per animatronic:
-   - Condition: a new global value / counter `RadarMove` equals that
-     animatronic's code, AND `RadarTarget` equals that destination's code.
-     (Set those two values from the HTML side — see below.)
-   - Action: set that animatronic's AI location value to the destination
-     in the table above; for `bedroom`, instead trigger its
-     `* bedroom attack` event / set its danger value so it attacks.
-   - Action: clear `RadarMove` / `RadarTarget` back to 0 so it only fires once.
-4. For Plushtrap, the minigame is separate (`plushtrap game` frame) —
-   do not route Plushtrap drags through the night AI; map them to the
-   Plushtrap minigame position if that frame is open, otherwise ignore.
-5. Save, then re-export **HTML5** (needs Fusion 2.5 Developer + HTML5
-   exporter — the Free edition can open and edit, but cannot export HTML5).
+## Exact Fusion edit — per animatronic × destination (group-cited)
 
-## HTML side (already in this repo)
+Source: the event sheet of FNAF 4's night frame (frame `03-04-level`,
+937 groups), as reverse-engineered and published by
+[ppvaz/fnaf-solver](https://github.com/ppvaz/fnaf-solver) (MIT; model in
+`packages/source/src/games/fnaf4/fnaf4.ts` + `sim-fnaf4.ts`, from the
+mobile v2.0.4 event dump; control surface in
+`docs/research/FNAF4-CONTROL-SURFACE.md`). Copies kept at
+`~/workspace/goals/fnaf-4-radar-hack-port/hidden_files/reference-fnaf-solver/`.
+Verified against OUR .mfa: every object name below (`follow`, `in closet`,
+`Freddy counter`, `force turn`, `foxy got you`, `fredbear scare`,
+`fredcheck`, `listening mode`, `left/right hall near`, `on bed`, all five
+`* AI` controllers) is present in FiveNights4-90.mfa's night frame (checked
+2026-11-29 ~02:35 EST). Caveat: **group numbers are from the mobile
+build** — confirm each group number in Fusion's Event Editor against the
+PC .mfa before applying; the object / alterable-value names are the same.
+
+### How position is stored
+- **Bonnie**: zones `center → left → farL → nearL` (g291–g295). Position =
+  Bonnie object's X/Y + `in closet` AV5 tag (0 = not in hall, 1 = far,
+  2 = near; g631/g632). Rolls every 5 s vs `Random(20)` (g284).
+- **Chica**: mirrors Bonnie through the kitchen:
+  `center → right → farR → nearR` (g296–g301). Same shared `in closet`
+  AV5 tag (g343/g344 use the same object/slot — only one character's tag
+  value is tracked at a time).
+- **Foxy**: zones `away → centre → living → hall → closet` (g230–g235,
+  g261/g262). Roll every 5 s vs `Random(10)` (g236). Closet aggression =
+  Foxy AV2 (+1 per pulse in closet unviewed, g264; −1/s while the closet
+  is held shut, g273). `foxy got you` sets at AV2 ≥ 10 (g282/g283).
+- **Fredbear**: `off → centre → livingL/R → hallL/R` (g490–g496); drops
+  to closet/bed on listen (g508–g511); teleports to closet on a coin
+  every 30 s (g639–g642). Dwell counters: AV6 seconds on bed/in closet
+  (g556/g557), AV8/AV9 frames viewed in a hall (g514/g515), AV19 seconds
+  at hall-far (g644/g645).
+- **Freddy**: no zones — a meter, `Freddy counter` (g397 fills +AI per
+  4 s while the bed is unwatched; g401 drains 1 per 50 ms while the bed
+  is viewed; g399 floors at 0).
+- **Player**: `follow` AV0 — hub 0, left door 10, right door 17,
+  closet 29, bed 43.
+- **Nightmare** (Night 7, shadow = 1): the same four animatronics at
+  AI 15 + Fredbear from 4 AM (g600/g601) — no separate Nightmare-object
+  logic. The Nightmare tile drives the same paths as the others (bedroom
+  attack uses Fredbear's path).
+- **Plushtrap**: separate minigame frame (`plushtrap game`) — no
+  night-frame presence. Radar drags for Plushtrap during a night do
+  nothing; do not route through night AI.
+
+### The Radar Move event group (add in the Event Editor, night frame)
+Create two global values: `RadarMove` (animatronic code) and `RadarTarget`
+(destination code). The HTML bridge writes them; the events below consume
+and clear them.
+
+Codes — animatronic: 1 Freddy, 2 Bonnie, 3 Chica, 4 Foxy, 5 Fredbear,
+6 Nightmare, 7 Plushtrap. Destination: 1 left-door, 2 right-door,
+3 closet, 4 bed, 5 left-hall, 6 right-hall, 7 bedroom.
+
+Each event: condition `RadarMove = N AND RadarTarget = M`; actions =
+set position + set AV per the tables below; then
+`Set RadarMove = 0, RadarTarget = 0` so it fires once.
+
+### Position moves (set the object's X/Y to the anchor object, then the tag)
+Anchor objects (all exist in the night frame): `left hall far`,
+`left hall near`, `right hall far`, `right hall near`, `in closet`,
+`on bed`, `living room left/center/right`.
+
+| Radar drop | Bonnie | Chica | Foxy | Fredbear | Freddy | Nightmare |
+|---|---|---|---|---|---|---|
+| left-door | pos = `left hall near`, `in closet` AV5 = 2 | pos = `left hall near`, AV5 = 2* | pos = `left hall near` | pos = `left hall near` | — (meter; bedroom only) | pos = `left hall near` |
+| right-door | pos = `right hall near`, AV5 = 2 | pos = `right hall near`, AV5 = 2 | pos = `right hall near` | pos = `right hall near` | — | pos = `right hall near` |
+| closet | pos = `in closet` (visual only; Bonnie/Chica have no closet state) | same | pos = `in closet`, Foxy AV2 = 5 | pos = `in closet` (AV6 then counts up, g556) | — | pos = `in closet` |
+| bed | pos = `on bed` | pos = `on bed` | pos = `on bed` | pos = `on bed` (AV6 counts up) | — | pos = `on bed` |
+| left-hall | pos = `left hall far`, AV5 = 1 | pos = `left hall far`, AV5 = 1* | pos = `left hall far` | pos = `left hall far` | — | pos = `left hall far` |
+| right-hall | pos = `right hall far`, AV5 = 1 | pos = `right hall far`, AV5 = 1 | pos = `right hall far` | pos = `right hall far` | — | pos = `right hall far` |
+
+\* AV5 is ONE shared tag (the `in closet` object); Bonnie and Chica
+can't both hold a tag value at once — last write wins for the
+summon/dismiss logic (g341–g344). Positions are per-object, so the
+visuals are unaffected.
+
+Notes:
+- Setting position alone is enough for the sprite to appear there; the
+  tag is what makes the game's own door/flash logic treat them as being
+  there (flash at near = death, g345/g346; summon/dismiss g341/g342 key
+  off the tag).
+- Bonnie/Chica placed at hall-near will dwell on their own: AV6 +1/s
+  (g484/g479) and can set AV7 by themselves — normal game behavior,
+  not a bug.
+- Foxy in the closet: AV2 = 5 puts him mid-charge (attack pose at ≥ 6,
+  g279; `foxy got you` at ≥ 10, g282). Use AV2 = 5 for "present in
+  closet"; the bedroom row uses 10.
+- Freddy has no position (he lives on the bed as Freddles). Non-bedroom
+  Freddy drops are a no-op — keep the tile draggable, map them to
+  nothing.
+
+### Bedroom = attack (drag to Bedroom (you))
+| Tile | Actions (in the Radar Move group) | Why it kills (group) |
+|---|---|---|
+| Bonnie | Set Bonnie AV7 = 1; set `force turn` = 1 | g589 force-turns from anywhere; bed-turn finishes with AV7 set → g375 kills |
+| Chica | Set Chica AV7 = 1; set `force turn` = 1 | g376, same |
+| Foxy | Set Foxy AV2 = 10 (`foxy got you` sets via g282) | arriving anywhere / bed-turn with `foxy got you` → g101–g103 / g438 kill |
+| Fredbear | Set Fredbear AV6 = 10; set `force turn` = 1 | bed-turn finishes, g374 arms `fredcheck`, g558 kills with AV6 ≥ 10 |
+| Freddy | Set `Freddy counter` = 80 | g464 arms the black flash (50–150 frames) → g468/g469 gameover from anywhere, no player state needed |
+| Nightmare | Same as Fredbear (AV6 = 10 + `force turn` = 1) | Night 7 runs on Fredbear from 4 AM (g601); same kill path |
+| Plushtrap | No-op (no night-frame presence) | Minigame frame only |
+
+Note on Freddy: 60 kills only while the player is at the bed
+(`follow` = 43, g427/g428) — the radar can't move the player, so 80
+(black flash) is the reliable attack. Defuse caveat: g465 clears the
+flash only if the counter drops under 80 AND Fredbear AI = 0 — on
+Fredbear nights it can't be defused.
+
+### Steps in Fusion (replaces the generic steps that were here)
+1. Open FiveNights4-90.mfa, night frame, Event Editor. Confirm the
+   group numbers above against the PC .mfa (mobile-build numbers may
+   shift; object/AV names are verified matching).
+2. Add global values `RadarMove` and `RadarTarget` (both 0).
+3. Add the "Radar Move" event group with one event per
+   animatronic × destination from the tables above (42 position events
+   + 6 attack events; Freddy non-bedroom and Plushtrap rows are no-ops
+   and need no event).
+4. Save, then re-export **HTML5** (needs Fusion 2.5 Developer + HTML5
+   exporter — the Free edition can open and edit, but cannot export
+   HTML5).
+
+### HTML side (already in this repo)
 `radar.js` already fires, on drop:
 `window.__fnaf4RadarMove = { animatronic, location, time }`
 and a `fnaf4-radar-move` CustomEvent. The Fusion HTML5 export needs a
-small JS bridge that reads that event and writes the two numbers into
-the Fusion game's global values (`RadarMove` / `RadarTarget` above).
-That bridge is the last piece after the .mfa edit + HTML5 re-export.
-It cannot be done from the overlay alone — the game data must be edited
-first, which is what this file documents.
+small JS bridge that reads that event, maps the strings to the numeric
+codes above, and writes the two numbers into the game's global values
+(`RadarMove` / `RadarTarget`). The exact JS call for writing a Fusion
+HTML5 global value depends on the exported runtime — determine it from
+the re-exported files, not guessed here. That bridge is the last piece
+after the .mfa edit + HTML5 re-export. It cannot be done from the
+overlay alone — the game data must be edited first, which is what this
+file documents.
+
+### What still blocks the verified hook
+1. Ralph opens FiveNights4-90.mfa in Fusion 2.5 Free, confirms the
+   group numbers above in the night-frame Event Editor, and adds the
+   Radar Move group.
+2. Re-export HTML5 needs Fusion 2.5 Developer + HTML5 exporter (Free
+   cannot export). No legitimate re-export path exists without it —
+   the .cch in the repo is compiled game data and can't be hand-edited.
+3. Then the HTML bridge + a play-test in the port verifies a drag
+   actually moves the animatronic.
 
 ## What is NOT the hook
 - ASCII strings in the .mfa are mostly sound-file metadata

@@ -1,4 +1,4 @@
-// radar-bridge.js — FNAF 4 radar: direct runtime poke (v2.4)
+// radar-bridge.js — FNAF 4 radar: direct runtime poke (v2.5)
 // ---------------------------------------------------------------------------
 // Purpose: make a radar drag actually move an animatronic in the live HTML5
 // port WITHOUT editing the .mfa and WITHOUT a Fusion re-export.
@@ -17,6 +17,27 @@
 // that fires Fusion "Set Global Value" actions would throw. Writing the
 // live object's fields directly sidesteps the action system entirely.
 //
+// STATUS 2026-11-29 ~10:05 EST: v2.5. Bedroom-attack hardening — the
+// "AI fightback" question, answered from the published solver model
+// (ppvaz/fnaf-solver, mobile v2.0.4 event dump, groups cited):
+//   - g447 clears Bonnie AV6+AV7 every frame while she is NOT in a hall;
+//     g554/g555 clear Fredbear AV6 while he is NOT on bed/in closet.
+//     The v2.4 bedroom attack set only AV7/AV6 + force turn, so if the
+//     animatronic's zone was elsewhere (e.g. centre), the flag would be
+//     cleared before the forced bed-turn resolved and the kill would
+//     fizzle. v2.5 parks the sprite first — Bonnie -> left hall near +
+//     tag AV5=2, Chica -> right hall near + tag AV5=2, Fredbear/Nightmare
+//     -> on bed — i.e. the exact pre-kill state the game's own events
+//     produce, so no clear can fire. Foxy needs none (foxyGotYou is
+//     derived from AV2 every frame, g282/g283, no clear); Freddy needs
+//     none (counter=80 arms the black flash on the rising edge, g464).
+//   - Same model also settles persistence: nothing re-asserts sprite
+//     position per frame — zone advances happen only on a passed AI
+//     roll (g284/g285, every 5 s vs Random(20)) or the 10 s retreat
+//     tick at near (g295/g301). A poke lasts until the next successful
+//     roll, same as the FNAF 2 hack. The park step is gated like v2.4:
+//     a failed position write aborts the whole attack (no partial
+//     force-turn/AV writes). Harness-verified, see scratch/.
 // STATUS 2026-11-29 ~09:35 EST: v2.4. Desync fix — the Bonnie/Chica hall
 // tag (`in closet` AV5) and Foxy's closet AV2 now only fire when the
 // position write succeeded. Harness-proven bug in v2.3: with Bonnie's
@@ -143,6 +164,9 @@
     // Bedroom attacks (HOOK.md "Bedroom = attack").
     // freddy: set Freddy counter = 80. bonnie/chica: AV7 = 1 + force turn = 1.
     // foxy: AV2 = 10. fredbear/nightmare: AV6 = 10 + force turn = 1.
+    // v2.5: the attacks below ALSO park the sprite first (see
+    // ATTACK_POSITIONS) — g447/g554 would otherwise clear the flag
+    // before the forced bed-turn resolves (see header status).
     var ATTACKS = {
         freddy:   [{ object: FREDDY_COUNTER_OBJECT, kind: 'counter', value: 80 }],
         bonnie:   [{ object: 'Bonnie',   kind: 'av', slot: AV_BONNIE_CHICA_TURN, value: 1 },
@@ -154,6 +178,20 @@
                    { object: FORCE_TURN_OBJECT, kind: 'counter', value: 1 }],
         nightmare:[{ object: 'Fredbear', kind: 'av', slot: AV_FREDBEAR_DWELL, value: 10 },
                    { object: FORCE_TURN_OBJECT, kind: 'counter', value: 1 }]
+    };
+
+    // v2.5: where the bedroom attack parks the sprite BEFORE setting the
+    // kill flag, so the game's own "not in the halls / not on bed" clears
+    // (g447 Bonnie, g554/g555 Fredbear) cannot wipe the flag before the
+    // forced bed-turn resolves. Bonnie/Chica park at their door-side
+    // hall-near anchor with the hall tag set (the exact state the game's
+    // own events produce before a bedroom kill); Fredbear parks on the
+    // bed. Foxy/Freddy have no park step (AV2-derived flag / counter arm).
+    var ATTACK_POSITIONS = {
+        bonnie:   { anchor: 'left hall near', tag: 2 },
+        chica:    { anchor: 'right hall near', tag: 2 },
+        fredbear: { anchor: 'on bed' },
+        nightmare:{ anchor: 'on bed' }
     };
 
     // radar.js fires the drop event with the tile's display name
@@ -257,7 +295,7 @@
         });
         var map = liveObjects();
         var report = {
-            ok: true, version: 'v2.4-2026-11-29',
+            ok: true, version: 'v2.5-2026-11-29',
             frameObjects: fr.H.length, liveCount: fr.yb,
             found: {}, missing: []
         };
@@ -368,6 +406,24 @@
                 log('move no-op: ' + animatronic + ' has no bedroom attack');
                 return false;
             }
+            // v2.5: park the sprite where the kill logic expects it
+            // first (g447/g554 clears, see header). Gated like v2.4: a
+            // failed position write aborts the whole attack — no partial
+            // force-turn or AV writes left behind.
+            var park = ATTACK_POSITIONS[animatronic];
+            if (park) {
+                var parkAnchor = liveRecord(park.anchor);
+                if (!parkAnchor || typeof parkAnchor.u !== 'number') {
+                    log('bedroom attack aborted: anchor not located: ' + park.anchor);
+                    return false;
+                }
+                var parkName = ANIMATRONICS[animatronic].object;
+                if (!setPosition(parkName, parkAnchor.u, parkAnchor.o)) {
+                    log('bedroom attack aborted: position not set (no side effects applied)');
+                    return false;
+                }
+                if (park.tag != null) setAV(TAG_OBJECT, AV_BONNIE_CHICA_TAG, park.tag);
+            }
             var ok = true;
             steps.forEach(function (s) { if (!applyWrite(s)) ok = false; });
             log('bedroom attack for ' + animatronic + ': ' + (ok ? 'writes applied' : 'SOME WRITES FAILED — see log'));
@@ -428,7 +484,7 @@
         probe: probe, move: move, liveRecord: liveRecord,
         liveObjects: liveObjects, setAV: setAV, getAV: getAV,
         setPosition: setPosition, setCounter: setCounter,
-        version: 'v2.4-2026-11-29'
+        version: 'v2.5-2026-11-29'
     };
-    log('radar-bridge loaded (v2.4). Run __fnaf4RadarBridge.probe() on a night, then drag a tile.');
+    log('radar-bridge loaded (v2.5). Run __fnaf4RadarBridge.probe() on a night, then drag a tile.');
 })();

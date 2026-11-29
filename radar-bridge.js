@@ -1,4 +1,24 @@
-// radar-bridge.js — FNAF 4 radar: direct runtime poke (v2.5)
+// radar-bridge.js — FNAF 4 radar: direct runtime poke (v2.6)
+// STATUS 2026-11-29 ~11:05 EST: v2.6. Foxy bedroom attack now ALSO sets
+// `force turn` = 1, like Bonnie/Chica/Fredbear. Reason, read verbatim
+// from the solver sim (sim-fnaf4.ts): AV2=10 alone only sets
+// `foxy got you` (g282/g283); the kill then waits for the player's next
+// move — g439 raises the forced turn only when the player is at the bed,
+// and g101-g103 kill on arrival at any non-hub station. A player camped
+// at a door could stand still indefinitely and never trigger it (the
+// only other exits are the ~1 s closet-shut bleed, g273, and whatever
+// the other animatronics do). g589's forced turn fires "from anywhere"
+// (stepForcedTurn: any forceTurn with turning===0 begins the bed turn),
+// and resolveBedTurn reads `foxy got you` at the turn's finish (g438),
+// so writing force turn = 1 makes the Foxy bedroom kill immediate and
+// unconditional — same one-write shape as the other four attacks. No
+// park step needed for Foxy (unchanged: AV2-derived flag, no clear).
+// Also verified this run: Freddy counter=80's rising-edge arm has no
+// already->=80 hole — if the counter is already >= 80 the black flash
+// is already burning (50-149 frames, g464/g467, BLACK_FLASH armAt=80,
+// framesMin=50, framesRandom=100, fnaf4.ts:196-198) or already resolved
+// (player dead); the only defuse (g465) needs the counter < 80, which
+// resets the edge, so a re-arm always works. Harness: E2E +1 check.
 // ---------------------------------------------------------------------------
 // Purpose: make a radar drag actually move an animatronic in the live HTML5
 // port WITHOUT editing the .mfa and WITHOUT a Fusion re-export.
@@ -163,7 +183,7 @@
 
     // Bedroom attacks (HOOK.md "Bedroom = attack").
     // freddy: set Freddy counter = 80. bonnie/chica: AV7 = 1 + force turn = 1.
-    // foxy: AV2 = 10. fredbear/nightmare: AV6 = 10 + force turn = 1.
+    // foxy: AV2 = 10 + force turn = 1. fredbear/nightmare: AV6 = 10 + force turn = 1.
     // v2.5: the attacks below ALSO park the sprite first (see
     // ATTACK_POSITIONS) — g447/g554 would otherwise clear the flag
     // before the forced bed-turn resolves (see header status).
@@ -173,7 +193,8 @@
                    { object: FORCE_TURN_OBJECT, kind: 'counter', value: 1 }],
         chica:    [{ object: 'Chica',    kind: 'av', slot: AV_BONNIE_CHICA_TURN, value: 1 },
                    { object: FORCE_TURN_OBJECT, kind: 'counter', value: 1 }],
-        foxy:     [{ object: 'foxy',     kind: 'av', slot: AV_FOXY_CLOSET, value: 10 }],
+        foxy:     [{ object: 'foxy',     kind: 'av', slot: AV_FOXY_CLOSET, value: 10 },
+                   { object: FORCE_TURN_OBJECT, kind: 'counter', value: 1 }],
         fredbear: [{ object: 'Fredbear', kind: 'av', slot: AV_FREDBEAR_DWELL, value: 10 },
                    { object: FORCE_TURN_OBJECT, kind: 'counter', value: 1 }],
         nightmare:[{ object: 'Fredbear', kind: 'av', slot: AV_FREDBEAR_DWELL, value: 10 },
@@ -295,7 +316,7 @@
         });
         var map = liveObjects();
         var report = {
-            ok: true, version: 'v2.5-2026-11-29',
+            ok: true, version: 'v2.6-2026-11-29',
             frameObjects: fr.H.length, liveCount: fr.yb,
             found: {}, missing: []
         };
@@ -484,7 +505,7 @@
         probe: probe, move: move, liveRecord: liveRecord,
         liveObjects: liveObjects, setAV: setAV, getAV: getAV,
         setPosition: setPosition, setCounter: setCounter,
-        version: 'v2.5-2026-11-29'
+        version: 'v2.6-2026-11-29'
     };
-    log('radar-bridge loaded (v2.5). Run __fnaf4RadarBridge.probe() on a night, then drag a tile.');
+    log('radar-bridge loaded (v2.6). Run __fnaf4RadarBridge.probe() on a night, then drag a tile.');
 })();

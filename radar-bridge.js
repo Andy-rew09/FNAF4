@@ -1,4 +1,14 @@
-// radar-bridge.js — FNAF 4 radar: direct runtime poke (v2.8)
+// radar-bridge.js — FNAF 4 radar: direct runtime poke (v2.9)
+// STATUS 2026-11-29 ~12:51 EST: v2.9. LIVE RADAR TRACKER (Ralph asked
+// for it): the panel now shows where each animatronic actually is, live.
+// getLocations() reads every animatronic's live position and matches it
+// to the nearest room anchor (read live each time — the anchors drift
+// with the view, so a fixed lookup would lie). Freddy has no position
+// object, so his tile shows his meter (Freddy counter / 80). Plushtrap
+// is not in the night frame, so his tile says "minigame". The 100 ms
+// pin loop dispatches a `fnaf4-radar-locations` event every 5th tick
+// (~500 ms); radar.js listens and updates the small label under each
+// tile. v2.8 pinning below is unchanged.
 // STATUS 2026-11-29 ~12:47 EST: v2.8. LIVE BUG — a one-shot position
 // poke does NOT stick. Ralph's live watch proved it: drag Bonnie to
 // left-door, she holds at the anchor (813,155) for 10 s at the hub —
@@ -357,7 +367,7 @@
         });
         var map = liveObjects();
         var report = {
-            ok: true, version: 'v2.8-2026-11-29',
+            ok: true, version: 'v2.9-2026-11-29',
             frameObjects: fr.H.length, liveCount: fr.yb,
             found: {}, missing: []
         };
@@ -480,6 +490,7 @@
         return true;
     }
 
+    var tickCount = 0;
     function tickPins() {
         if (!runtime() || !frame()) return;
         Object.keys(pins).forEach(function (animatronic) {
@@ -487,6 +498,79 @@
                 log('pin re-apply failed (kept): ' + animatronic + ' -> ' + pins[animatronic]);
             }
         });
+        // v2.9 tracker: every 5th tick (~500 ms) broadcast live locations
+        // so the radar panel can show where everyone actually is.
+        tickCount++;
+        if (tickCount % 5 === 0) broadcastLocations();
+    }
+
+    // --- live tracker (v2.9) -------------------------------------------------
+    // Anchor object name -> radar location id. The six drag destinations
+    // plus the living-room / kitchen spots the game itself walks Bonnie
+    // and Chica through (no drag target there, tracker-only).
+    var TRACK_ANCHORS = {
+        'left hall near': 'left-door', 'right hall near': 'right-door',
+        'in closet': 'closet', 'on bed': 'bed',
+        'left hall far': 'left-hall', 'right hall far': 'right-hall',
+        'living room left': 'living-room', 'living room center': 'living-room',
+        'living room right': 'living-room', 'kitchen': 'kitchen'
+    };
+    var TRACK_LABELS = {
+        'left-door': 'Left Door', 'right-door': 'Right Door',
+        'closet': 'Closet', 'bed': 'Bed',
+        'left-hall': 'Left Hall', 'right-hall': 'Right Hall',
+        'living-room': 'Living Room', 'kitchen': 'Kitchen',
+        'hidden': 'Hidden', 'minigame': 'Minigame only'
+    };
+    // Nearest anchor within this distance (px) counts as "there".
+    // Dragged animatronics sit exactly on their anchor (distance 0);
+    // hall near/far anchors are 55 px apart, so 60 px cannot confuse them.
+    var TRACK_RADIUS = 60;
+
+    // Short key -> { location: id, label: string, detail: string|null }.
+    // freddy: no position object — location is always 'bed' (he lives on
+    // it as a meter) with the counter as the detail. plushtrap: no
+    // night-frame object — 'minigame'. nightmare shares Fredbear's object.
+    function getLocations() {
+        var out = {};
+        var map = liveObjects();
+        Object.keys(ANIMATRONICS).forEach(function (key) {
+            var spec = ANIMATRONICS[key];
+            if (key === 'plushtrap') {
+                out[key] = { location: 'minigame', label: TRACK_LABELS.minigame, detail: null };
+                return;
+            }
+            if (key === 'freddy') {
+                var c = map[FREDDY_COUNTER_OBJECT] && map[FREDDY_COUNTER_OBJECT][0];
+                var val = (c && typeof c.pa === 'number') ? c.pa : null;
+                out[key] = { location: 'bed', label: TRACK_LABELS.bed,
+                    detail: val === null ? null : ('meter ' + val + '/80') };
+                return;
+            }
+            var rec = spec.object && map[spec.object] && map[spec.object][0];
+            if (!rec || typeof rec.u !== 'number') {
+                out[key] = { location: 'hidden', label: TRACK_LABELS.hidden, detail: null };
+                return;
+            }
+            var best = null, bestD = TRACK_RADIUS;
+            Object.keys(TRACK_ANCHORS).forEach(function (anchorName) {
+                var a = map[anchorName] && map[anchorName][0];
+                if (!a || typeof a.u !== 'number') return;
+                var dx = rec.u - a.u, dy = rec.o - a.o;
+                var d = Math.sqrt(dx * dx + dy * dy);
+                if (d < bestD) { bestD = d; best = TRACK_ANCHORS[anchorName]; }
+            });
+            var loc = best || 'hidden';
+            out[key] = { location: loc, label: TRACK_LABELS[loc], detail: null };
+        });
+        return out;
+    }
+
+    function broadcastLocations() {
+        if (typeof window.dispatchEvent !== 'function' || typeof CustomEvent !== 'function') return;
+        try {
+            window.dispatchEvent(new CustomEvent('fnaf4-radar-locations', { detail: getLocations() }));
+        } catch (e) { /* tracker is best-effort; never break the pin loop */ }
     }
 
     function unpin(animatronic) {
@@ -589,8 +673,9 @@
         liveObjects: liveObjects, setAV: setAV, getAV: getAV,
         setPosition: setPosition, setCounter: setCounter,
         tickPins: tickPins, unpin: unpin, clearPins: clearPins,
+        getLocations: getLocations, broadcastLocations: broadcastLocations,
         pins: pins,
-        version: 'v2.8-2026-11-29'
+        version: 'v2.9-2026-11-29'
     };
-    log('radar-bridge loaded (v2.8). Run __fnaf4RadarBridge.probe() on a night, then drag a tile.');
+    log('radar-bridge loaded (v2.9). Run __fnaf4RadarBridge.probe() on a night, then drag a tile.');
 })();

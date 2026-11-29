@@ -40,6 +40,30 @@ FNAF 4 (house, no cameras):
 - Release: drop on a location to move that animatronic there
 - No click-then-click, no opening a separate map screen
 
+## Status 2026-11-29 ~07:20 EST
+- Repo HEAD still 3abab130 (07:05 run); nothing new from Ralph.
+- New substantive check — POSITION PERSISTENCE PROVEN: all animatronic/
+  anchor objects in the night frame are Movement #0 in the .mfa (418-pair
+  inventory; only 'leaf' #4, 'wipe'/'tear'/'foxscare'/'bully2'/'bullies
+  carry' #5 differ). In the port's Runtime.js, movement type 0 = `Wa`
+  (static movement, Ea.Y switch case 0; also the no-movement fallback).
+  Wa.move() never writes u/o — it only clears the dirty flag and calls
+  Gf() — so a poked position is NOT overwritten by the per-frame movement
+  step. The last persistence doubt is closed.
+- FIX (v2.3): Wa.bc/cc (the engine's own Set-Position path for static
+  objects) also set `obj.A.P = true` — the movement manager's "moved
+  this frame" flag, read by the collision pass and reset by Gf().
+  setPosition() previously skipped it. v2.3 now sets rec.A.P when a
+  movement manager exists, so the poke is byte-equivalent to the game's
+  own Set-Position action (u/o + b.L/b.Pa + A.P).
+- E2E harness now 19/19 PASS (new check: Bonnie A.P set on move; stub
+  objects carry A:{P:false}). Syntax checks OK.
+- Pushed to Andy-rew09/FNAF4: radar-bridge.js v2.3 + MAP.md.
+- Still blocked on: live play-test — Ralph runs
+  `__fnaf4RadarBridge.probe()` in the console on a night frame, pastes
+  the report, then drags a tile. Not a permanent block; cron keeps
+  running. Ralph is asleep; no message sent.
+
 ## Status 2026-11-29 ~07:05 EST
 - Repo HEAD still b0fb80e5 (06:50 run); nothing new from Ralph.
 - New substantive check: bridge ANCHORS + HALL_TAG + ATTACKS values

@@ -1,4 +1,17 @@
-// radar-bridge.js — FNAF 4 radar: direct runtime poke (v2.9)
+// radar-bridge.js — FNAF 4 radar: direct runtime poke (v2.10)
+// STATUS 2026-11-29 ~13:15 EST: v2.10. TIMED PINS (Ralph's call): the
+// v2.8 pin held a dragged animatronic at its destination FOREVER —
+// re-asserting every 100 ms — so the AI could never move it again and
+// it looked stuck there. Correct diagnosis by Ralph: the pin IS a force
+// override. Now every pin expires 10 s after the drag (PIN_MS): long
+// enough to be seen at the door and for the forced bed-turn to resolve
+// (~667 ms), then the AI resumes and the animatronic wanders off on its
+// own cycle like the FNAF 2 hack. A new drag re-pins (fresh 10 s).
+// setPinDuration(ms) in the console tunes it live. Honest limit: the
+// pin never changed the animatronic's zone — only its sprite + tag — so
+// when a pin expires while the player is still staring at that hall,
+// the game may hide it once (same reset as v2.7) until the AI's next
+// roll puts it somewhere real. The tracker shows all of this live.
 // STATUS 2026-11-29 ~12:51 EST: v2.9. LIVE RADAR TRACKER (Ralph asked
 // for it): the panel now shows where each animatronic actually is, live.
 // getLocations() reads every animatronic's live position and matches it
@@ -367,7 +380,7 @@
         });
         var map = liveObjects();
         var report = {
-            ok: true, version: 'v2.9-2026-11-29',
+            ok: true, version: 'v2.10-2026-11-29',
             frameObjects: fr.H.length, liveCount: fr.yb,
             found: {}, missing: []
         };
@@ -458,7 +471,7 @@
         return false;
     }
 
-    // --- pinning (v2.8) ----------------------------------------------------
+    // --- pinning (v2.8, timed in v2.10) --------------------------------------
     // A drag pins the animatronic to its destination: tickPins() re-applies
     // the move every 100 ms, always from the anchor's CURRENT position.
     // The game derives the AV5 tag from overlap with the hall markers
@@ -466,8 +479,21 @@
     // one-shot poke goes stale and the game hides the animatronic again.
     // Re-asserting keeps the sprite overlapping the marker, so the tag
     // and the door/flash logic keep seeing it there.
-    var pins = {}; // animatronic short key -> position destination
+    // v2.10: pins EXPIRE. A forever-pin froze the AI out entirely — the
+    // animatronic could never leave the dragged spot. Each pin now lives
+    // PIN_MS after the drag, then the AI resumes its own cycle.
+    var PIN_MS = 10000;
+    var pins = {}; // animatronic short key -> { dest, until }
     var PARK_DEST = { bonnie: 'left-door', chica: 'right-door', fredbear: 'bed', nightmare: 'bed' };
+
+    function pinFor(animatronic, destination) {
+        pins[animatronic] = { dest: destination, until: Date.now() + PIN_MS };
+    }
+    function setPinDuration(ms) {
+        PIN_MS = ms;
+        log('pin duration set to ' + ms + ' ms');
+        return PIN_MS;
+    }
 
     // Position + side effects for one destination, read fresh from the
     // live anchor. Used by move() and by tickPins(). Quiet on success
@@ -493,9 +519,16 @@
     var tickCount = 0;
     function tickPins() {
         if (!runtime() || !frame()) return;
+        var now = Date.now();
         Object.keys(pins).forEach(function (animatronic) {
-            if (!applyPositionMove(animatronic, pins[animatronic])) {
-                log('pin re-apply failed (kept): ' + animatronic + ' -> ' + pins[animatronic]);
+            var pin = pins[animatronic];
+            if (now > pin.until) {
+                delete pins[animatronic];
+                log('pin expired, AI resumes: ' + animatronic + ' was pinned at ' + pin.dest);
+                return;
+            }
+            if (!applyPositionMove(animatronic, pin.dest)) {
+                log('pin re-apply failed (kept): ' + animatronic + ' -> ' + pin.dest);
             }
         });
         // v2.9 tracker: every 5th tick (~500 ms) broadcast live locations
@@ -631,7 +664,7 @@
                 if (park.tag != null) setAV(TAG_OBJECT, AV_BONNIE_CHICA_TAG, park.tag);
                 // v2.8: pin the park spot so the sprite keeps overlapping
                 // the marker until the forced bed-turn resolves.
-                if (PARK_DEST[animatronic]) pins[animatronic] = PARK_DEST[animatronic];
+                if (PARK_DEST[animatronic]) pinFor(animatronic, PARK_DEST[animatronic]);
             }
             var ok = true;
             steps.forEach(function (s) { if (!applyWrite(s)) ok = false; });
@@ -656,8 +689,8 @@
             log('move ' + animatronic + ' -> ' + destination + ': POSITION NOT SET (no side effects applied)');
             return false;
         }
-        pins[animatronic] = destination;
-        log('move ' + animatronic + ' -> ' + destination + ': position set + pinned');
+        pinFor(animatronic, destination);
+        log('move ' + animatronic + ' -> ' + destination + ': position set + pinned for ' + (PIN_MS / 1000) + 's');
         return moved;
     }
 
@@ -673,9 +706,10 @@
         liveObjects: liveObjects, setAV: setAV, getAV: getAV,
         setPosition: setPosition, setCounter: setCounter,
         tickPins: tickPins, unpin: unpin, clearPins: clearPins,
+        setPinDuration: setPinDuration,
         getLocations: getLocations, broadcastLocations: broadcastLocations,
         pins: pins,
-        version: 'v2.9-2026-11-29'
+        version: 'v2.10-2026-11-29'
     };
-    log('radar-bridge loaded (v2.9). Run __fnaf4RadarBridge.probe() on a night, then drag a tile.');
+    log('radar-bridge loaded (v2.10). Run __fnaf4RadarBridge.probe() on a night, then drag a tile.');
 })();

@@ -40,6 +40,33 @@ FNAF 4 (house, no cameras):
 - Release: drop on a location to move that animatronic there
 - No click-then-click, no opening a separate map screen
 
+## Status 2026-11-29 ~11:20 EST
+- Repo HEAD still 6fe542a4 (11:05 run's own MAP.md commit); nothing new from Ralph.
+- New substantive check — MID-TURN DROP HOLE CLOSED + FORCE-TURN VALUE
+  SEMANTICS: read stepForcedTurn (g589), stepBedTurn/resolveBedTurn, and
+  the frame step order verbatim from the solver sim. g589 consumes
+  `force turn` even mid-turn, which looked like a hole — but the sim's
+  frame order runs stepBedTurn (turn countdown + resolveBedTurn at 0)
+  BEFORE stepForcedTurn, and `turning` is set only by beginBedTurn, so
+  a drop landing mid-turn still kills at the CURRENT turn's finish
+  (resolveBedTurn reads the bridge's just-set AV7 / `foxy got you` /
+  g374 clean exit arming fredcheck for Fredbear g558/g560). Idle drop
+  → forced turn begins, kill at its finish. Proven by a new frame-order
+  harness (scratch/test-midturn-drop.js, local only): 11/11 PASS
+  (Bonnie/Chica/Foxy/Fredbear idle + mid-turn + turn-ending-next-frame,
+  plus a no-flags control that kills nobody). Also verified: every game
+  write to `force turn` is `= 1`, never an increment, and the consumer
+  is truthy (`if (this.forceTurn)`), never `=== 1` — so the bridge's
+  `= 1` is exactly the game's own value, no stale-accumulation risk,
+  and the flag is zeroed on consumption. No bridge change.
+- Harnesses re-run, all green: E2E 42/42, sequential 27/27, population
+  19/19, robustness 19/19, mid-turn 11/11. Total 118/118, 0 FAIL.
+- Pushed to Andy-rew09/FNAF4: HOOK.md + MAP.md.
+- Still blocked on: live play-test — Ralph runs
+  `__fnaf4RadarBridge.probe()` in the console on a night frame, pastes
+  the report, then drags a tile. Not a permanent block; cron keeps
+  running. Ralph is asleep; no message sent.
+
 ## Status 2026-11-29 ~11:05 EST
 - Repo HEAD d05384e9 (10:50 run's own commits); nothing new from Ralph.
 - New substantive step — BUGFIX (v2.6): Foxy bedroom attack now ALSO

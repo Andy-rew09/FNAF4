@@ -40,7 +40,16 @@ FNAF 4 (house, no cameras):
 - Release: drop on a location to move that animatronic there
 - No click-then-click, no opening a separate map screen
 
-## Status 2026-11-29 ~04:35 EST
+## Status 2026-11-29 ~04:50 EST
+- BUGFIX (v2.2): bridge assumed a `Nightmare Freddy` live object on the
+  night frame — the name occurs once in the whole .mfa, in the
+  challenge-menu frame (offset 546,334,401), 0 hits in the night frame.
+  Freddy's object is now null (his handle is the `Freddy counter`),
+  bedroom branch moved before the no-object guard, Plushtrap bedroom
+  explicitly no-ops. Harness 11/11 pass. All other bridge names verified
+  present in the night-frame inventory (1 hit each). Pushed to repo.
+  Still UNTESTED live: needs Ralph to run probe() on a night frame,
+  then drag a tile.
 - BUGFIX (v2.1): radar.js fires drops with the tile's DISPLAY name
   ('Nightmare Bonnie'), but bridge v2's move() looked up short keys
   ('bonnie') — every drag would have no-op'd. Found by cross-checking

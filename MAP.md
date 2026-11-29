@@ -40,6 +40,23 @@ FNAF 4 (house, no cameras):
 - Release: drop on a location to move that animatronic there
 - No click-then-click, no opening a separate map screen
 
+## Status 2026-11-29 ~07:05 EST
+- Repo HEAD still b0fb80e5 (06:50 run); nothing new from Ralph.
+- New substantive check: bridge ANCHORS + HALL_TAG + ATTACKS values
+  cross-checked line-by-line against HOOK.md's per-destination tables
+  (rows 219–224, bedroom table 249–254) — all match exactly: anchors
+  left/right hall near/far, in closet, on bed; AV5 = 2 near / 1 far;
+  bedroom attacks Freddy counter 80, Bonnie/Chica AV7=1 + force turn=1,
+  Foxy AV2=10, Fredbear/Nightmare AV6=10 + force turn=1; Foxy closet
+  AV2=5; closet/bed position-only for Bonnie/Chica (no AV5 tag).
+  move() copies the anchor object's live u/o, as the tables require.
+  No divergence found.
+- Re-ran syntax checks + E2E harness: still 18/18 PASS, 0 FAIL.
+- No static verification gap remains. Still blocked on: live play-test —
+  Ralph runs `__fnaf4RadarBridge.probe()` in the console on a night
+  frame, pastes the report, then drags a tile. Not a permanent block;
+  cron keeps running. Ralph is asleep; no message sent.
+
 ## Status 2026-11-29 ~06:50 EST
 - Repo HEAD eea67172 = the 06:35 run's own MAP.md commit (parent 4dc0fe27);
   nothing new from Ralph. Local == remote verified on all 7 files (git

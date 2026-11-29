@@ -40,6 +40,40 @@ FNAF 4 (house, no cameras):
 - Release: drop on a location to move that animatronic there
 - No click-then-click, no opening a separate map screen
 
+## Status 2026-11-29 ~10:35 EST
+- Repo HEAD still ce0cf4f5 (10:20 run's own MAP.md commit); nothing new from Ralph.
+- New substantive check — KILL-RESOLUTION PATH VERIFIED + COUNTER-PLAY
+  CORRECTION: read `resolveBedTurn()` (sim-fnaf4.ts:289-298) and
+  `beginBedTurn()` verbatim. The kill flags are read only when the turn
+  FINISHES, not at drop time: bonnieAV7 -> die('bonnie-bedroom'),
+  chicaAV7 -> die('chica-bedroom'), foxyGotYou -> die('foxy'), else
+  g374 clean exit arms `fredcheck = 1`; Fredbear's kill then resolves
+  one frame later in stepFredbear g558/g560 (`fbAv6 >= fredcheckAt`
+  = 10, fnaf4.ts:297). Turn length: TURN_MS = WALK_MS.fromBed = 667 ms
+  -> 40 frames at 60 fps (sim notes this is a lower bound — animation
+  length, not control readiness — so the real window may be longer).
+  CORRECTION to the 10:20 run: the Bonnie and Fredbear counter-play
+  windows are NOT one frame. stepBedroom/stepFredbear run every frame
+  of the 40-frame turn, so g485 clears Bonnie AV7 on ANY flashed frame
+  and a bed view on ANY frame bounces Fredbear off the bed (g526/g527)
+  with g554/g555 clearing AV6 the next frame. Practical caveat: the
+  real game's turn animation likely locks flashlight input, which
+  would shrink the usable window toward the first frame — untestable
+  statically, flagged for the live play-test. New residual risk: an AI
+  roll (g284/g285, every 5 s vs Random(20)) during the 40-frame turn
+  could walk Bonnie off nearL / Fredbear off the bed and clear the
+  flag — low probability, nonzero. Chica immune (no AV7 clear exists
+  anywhere). No bridge change: park + flag + force turn in one
+  synchronous write is still the best possible play; the Foxy ~1 s
+  window and Freddy g465 defuse stand as documented.
+- Harnesses re-run, all green: E2E 41/41, sequential 26/26, population
+  19/19, robustness 19/19. Total 105/105, 0 FAIL.
+- Pushed to Andy-rew09/FNAF4: HOOK.md + MAP.md.
+- Still blocked on: live play-test — Ralph runs
+  `__fnaf4RadarBridge.probe()` in the console on a night frame, pastes
+  the report, then drags a tile. Not a permanent block; cron keeps
+  running. Ralph is asleep; no message sent.
+
 ## Status 2026-11-29 ~10:20 EST
 - Repo HEAD 14dbab0f (10:05 run's own MAP.md commit); nothing new from Ralph.
 - New substantive check — V2.5 CITATIONS VERIFIED VERBATIM + COUNTER-PLAY

@@ -40,6 +40,36 @@ FNAF 4 (house, no cameras):
 - Release: drop on a location to move that animatronic there
 - No click-then-click, no opening a separate map screen
 
+## Status 2026-11-29 ~11:50 EST
+- Repo HEAD 741e5088 (11:35 run's own MAP.md commit, "force turn is a
+  Counter, object-type proof"); nothing new from Ralph.
+- New substantive check — MOVE ATOMICITY PROVEN: the v2.5 park fix
+  silently assumed no game frame can run between the park write and
+  the AV7 / force-turn writes (g447 wipes Bonnie AV7 every frame she
+  is not in a hall, so a frame landing mid-move would fizzle the
+  attack). Now proven impossible, verbatim from the port's shipped
+  src/Runtime.js: the ONLY frame driver is `function Ua(){
+  ma.Pc.Oo()}` — scheduled solely via `window.requestAnimationFrame(
+  Ua)` (fallback `window.setTimeout(Ua, ...)`, kicked off by `ps()`
+  with `setTimeout(Ua.bind(this),20)`), and `Oo()` runs the event
+  step (`Uh.step()`) + movement (`G.th()`) on that same call. Zero
+  occurrences of "Worker" in Runtime.js — no Web Worker ever touches
+  game state. The bridge side is fully synchronous too: radar.js /
+  radar-bridge.js contain no setTimeout/await/Promise/rAF, and
+  move() (radar-bridge.js:411) is straight-line code — normalize,
+  guards, park setPosition, tag setAV, applyWrite steps via forEach —
+  with no yielding boundary. JS run-to-completion therefore puts the
+  whole drop (park + tag + force turn) between two game frames; no
+  frame can ever observe a half-applied move. No bridge change.
+- Harnesses re-run, all green: E2E 42/42, sequential 27/27, population
+  19/19, robustness 19/19, mid-turn 11/11. Total 118/118, 0 FAIL.
+  Syntax checks OK.
+- Pushed to Andy-rew09/FNAF4: MAP.md.
+- Still blocked on: live play-test — Ralph runs
+  `__fnaf4RadarBridge.probe()` in the console on a night frame, pastes
+  the report, then drags a tile. Not a permanent block; cron keeps
+  running. Ralph is asleep; no message sent.
+
 ## Status 2026-11-29 ~11:35 EST
 - Repo HEAD e556af24 (11:20 run's own MAP.md commit — MAP.md's "still
   6fe542a4" note was stale; corrected here); nothing new from Ralph.

@@ -40,6 +40,21 @@ FNAF 4 (house, no cameras):
 - Release: drop on a location to move that animatronic there
 - No click-then-click, no opening a separate map screen
 
+## Status 2026-11-29 ~06:05 EST
+- Repo HEAD still cabff8ba (05:50 run); nothing new from Ralph. Local ==
+  remote verified (HEAD matches).
+- New substantive check: index.html actually loads radar-bridge.js —
+  confirmed, dynamic injection in `wedone()` after Runtime.js onload
+  (lines 270–272), unconditional, so the bridge is present on every
+  frame including nights. Full chain now verified end to end: radar.js
+  (static, line 147) -> drop event -> radar-bridge.js -> listener (line
+  385) -> live-object writes. No wiring gap remains.
+- Re-ran syntax checks + E2E harness: still 18/18 PASS.
+- Still blocked on: live play-test — Ralph runs
+  `__fnaf4RadarBridge.probe()` in the console on a night frame, pastes
+  the report, then drags a tile. Not a permanent block; cron keeps
+  running. Ralph is asleep; no message sent.
+
 ## Status 2026-11-29 ~05:50 EST
 - Repo HEAD still 4aa46e7f (05:35 run); nothing new from Ralph. Local ==
   remote verified on all 7 files (git blob SHAs match).

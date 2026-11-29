@@ -40,6 +40,29 @@ FNAF 4 (house, no cameras):
 - Release: drop on a location to move that animatronic there
 - No click-then-click, no opening a separate map screen
 
+## Status 2026-11-29 ~08:50 EST
+- Repo HEAD 0ef0dfc2 (08:35 run's own commit); nothing new from Ralph.
+- New substantive check — DOM DROP CHAIN verified at source level, no
+  gap found: radar.js builds the `.spot` drop zones itself in
+  buildRadar() (LOCATIONS.forEach, dataset.location = the 7 ids), so
+  drops do NOT depend on any zone IDs in index.html — the E2E harness
+  bypassing the DOM hid nothing. Stacking: panel `#fnaf4-radar` is
+  `position: fixed; z-index: 9999` vs canvas/`.selection` at z-index 1,
+  so elementFromPoint() over a spot returns the spot (ghost is
+  z-index 10000 + pointer-events:none, can't intercept). spotAt()
+  `.closest('.spot')` only fires on an actual spot — dropping between
+  spots is a deliberate no-op. touch-action:none + pointer capture
+  listeners are in place for touch drags.
+- Re-ran syntax checks + E2E harness (35/35 PASS) + population probe
+  (19/19 PASS). No headless browser locally (no chromium/puppeteer),
+  so no live load test — and a local load would need the 357MB
+  resources parts re-downloaded, against Ralph's no-download rule.
+- Pushed to Andy-rew09/FNAF4: MAP.md.
+- Still blocked on: live play-test — Ralph runs
+  `__fnaf4RadarBridge.probe()` in the console on a night frame, pastes
+  the report, then drags a tile. Not a permanent block; cron keeps
+  running. Ralph is asleep; no message sent.
+
 ## Status 2026-11-29 ~08:35 EST
 - Repo HEAD still ac315dac (08:20 run's own MAP.md commit); nothing new from Ralph.
 - New substantive check — COUNTER/AV WRITES NEED NO DIRTY FLAG: grepped all

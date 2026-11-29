@@ -246,12 +246,12 @@ Notes:
 ### Bedroom = attack (drag to Bedroom (you))
 | Tile | Actions (in the Radar Move group) | Why it kills (group) |
 |---|---|---|
-| Bonnie | Set Bonnie AV7 = 1; set `force turn` = 1 | g589 force-turns from anywhere; bed-turn finishes with AV7 set → g375 kills |
-| Chica | Set Chica AV7 = 1; set `force turn` = 1 | g376, same |
+| Bonnie | Park Bonnie at `left hall near` + `in closet` AV5 = 2, then set Bonnie AV7 = 1; set `force turn` = 1 | g589 force-turns from anywhere; bed-turn finishes with AV7 set → g375 kills |
+| Chica | Park Chica at `right hall near` + `in closet` AV5 = 2, then set Chica AV7 = 1; set `force turn` = 1 | g376, same |
 | Foxy | Set Foxy AV2 = 10 (`foxy got you` sets via g282) | arriving anywhere / bed-turn with `foxy got you` → g101–g103 / g438 kill |
-| Fredbear | Set Fredbear AV6 = 10; set `force turn` = 1 | bed-turn finishes, g374 arms `fredcheck`, g558 kills with AV6 ≥ 10 |
+| Fredbear | Park Fredbear on `on bed`, then set Fredbear AV6 = 10; set `force turn` = 1 | bed-turn finishes, g374 arms `fredcheck`, g558 kills with AV6 ≥ 10 |
 | Freddy | Set `Freddy counter` = 80 | g464 arms the black flash (50–150 frames) → g468/g469 gameover from anywhere, no player state needed |
-| Nightmare | Same as Fredbear (AV6 = 10 + `force turn` = 1) | Night 7 runs on Fredbear from 4 AM (g601); same kill path |
+| Nightmare | Park Fredbear on `on bed`, then same as Fredbear (AV6 = 10 + `force turn` = 1) | Night 7 runs on Fredbear from 4 AM (g601); same kill path |
 | Plushtrap | No-op (no night-frame presence) | Minigame frame only |
 
 Note on Freddy: 60 kills only while the player is at the bed
@@ -409,6 +409,38 @@ wiring, name normalization through the real event path, and the
 `window.__fnaf4RadarMove` record are all proven — only the live game
 remains: Ralph runs `__fnaf4RadarBridge.probe()` on a night frame, then
 drags a tile.
+
+### v2.5: bedroom attacks park the sprite first (2026-11-29 ~10:05 EST, harness-verified, still untested live)
+The solver model (ppvaz/fnaf-solver, `sim-fnaf4.ts` + `fnaf4.ts`, from
+the mobile v2.0.4 event dump) closes the "does the AI fight the poke"
+question two ways:
+
+**Persistence — nothing re-asserts position per frame.** Zone advances
+happen only on a passed AI roll (Bonnie/Chica g284/g285, every 5 s vs
+`Random(20)`; Foxy g236 every 5 s vs `Random(10)`) or the 10 s retreat
+tick at hall-near (g295/g301). Combined with the engine proof (Wa.move
+never writes u/o), a poked position lasts until the next successful AI
+roll — expected ~5–10 s depending on the night's AI level — exactly the
+FNAF 2 hack's behaviour. The tag follows the position: g631/g632 set
+`in closet` AV5 from overlap with the far/near markers, and the bridge
+sets both together anyway.
+
+**The bedroom-attack hole it exposed — now fixed.** g447 clears Bonnie
+AV6+AV7 *every frame* while she is not in a hall; g554/g555 clear
+Fredbear AV6 while he is not on bed/in closet. The v2.4 bedroom attack
+set only the flag + force turn, so if the animatronic's zone was
+elsewhere (e.g. centre), the flag would be wiped before the forced
+bed-turn resolved and the kill would fizzle. v2.5 parks the sprite
+first — Bonnie to `left hall near` + AV5=2, Chica to `right hall near`
++ AV5=2, Fredbear/Nightmare to `on bed` — the exact pre-kill state the
+game's own events produce, so no clear can fire. Foxy needs no park
+(`foxy got you` is re-derived from AV2 every frame, g282/g283, with no
+clear); Freddy needs none (counter=80 arms the black flash on the
+rising edge, g464). The park is gated like v2.4: a failed position
+write aborts the whole attack (no lone force-turn left behind).
+Harnesses: E2E 41/41, sequential 26/26, population 19/19, robustness
+19/19 (new: bedroom with missing animatronic / missing park anchor
+both clean no-ops). Still untested in the live game.
 
 ### v2.2: Freddy has no night-frame object (04:50 EST, harness-verified, still untested live)
 Cross-checking every name the bridge looks up against the night-frame

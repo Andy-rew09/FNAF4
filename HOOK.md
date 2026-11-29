@@ -248,7 +248,7 @@ Notes:
 |---|---|---|
 | Bonnie | Park Bonnie at `left hall near` + `in closet` AV5 = 2, then set Bonnie AV7 = 1; set `force turn` = 1 | g589 force-turns from anywhere; bed-turn finishes with AV7 set → g375 kills |
 | Chica | Park Chica at `right hall near` + `in closet` AV5 = 2, then set Chica AV7 = 1; set `force turn` = 1 | g376, same |
-| Foxy | Set Foxy AV2 = 10 (`foxy got you` sets via g282) | arriving anywhere / bed-turn with `foxy got you` → g101–g103 / g438 kill |
+| Foxy | Set Foxy AV2 = 10 (`foxy got you` sets via g282); set `force turn` = 1 (v2.6) | g589 force-turns from anywhere; bed-turn finishes with `foxy got you` → g438 kills. (v2.6: AV2 = 10 alone only armed the trap — the kill waited for the player's next move via g439/g101–g103, so a player camped at a door could stand still and never trigger it. The force-turn write makes it immediate and unconditional, like the other four attacks.) |
 | Fredbear | Park Fredbear on `on bed`, then set Fredbear AV6 = 10; set `force turn` = 1 | bed-turn finishes, g374 arms `fredcheck`, g558 kills with AV6 ≥ 10 |
 | Freddy | Set `Freddy counter` = 80 | g464 arms the black flash (50–150 frames) → g468/g469 gameover from anywhere, no player state needed |
 | Nightmare | Park Fredbear on `on bed`, then same as Fredbear (AV6 = 10 + `force turn` = 1) | Night 7 runs on Fredbear from 4 AM (g601); same kill path |
@@ -258,7 +258,12 @@ Note on Freddy: 60 kills only while the player is at the bed
 (`follow` = 43, g427/g428) — the radar can't move the player, so 80
 (black flash) is the reliable attack. Defuse caveat: g465 clears the
 flash only if the counter drops under 80 AND Fredbear AI = 0 — on
-Fredbear nights it can't be defused.
+Fredbear nights it can't be defused. Rising-edge check (2026-11-29):
+no already-≥80 hole — if the counter is already ≥ 80 the black flash
+is already burning (50–149 frames, armAt = 80, framesMin = 50,
+framesRandom = 100) or already resolved (player dead); the only defuse
+(g465) needs the counter < 80, which resets the edge, so setting 80
+always re-arms. Verified verbatim against sim-fnaf4.ts / fnaf4.ts.
 
 ### Steps in Fusion (replaces the generic steps that were here)
 1. Open FiveNights4-90.mfa, night frame, Event Editor. Confirm the
@@ -441,6 +446,16 @@ write aborts the whole attack (no lone force-turn left behind).
 Harnesses: E2E 41/41, sequential 26/26, population 19/19, robustness
 19/19 (new: bedroom with missing animatronic / missing park anchor
 both clean no-ops). Still untested in the live game.
+
+**v2.6 (2026-11-29 ~11:05 EST): Foxy bedroom now also sets `force turn`
+= 1.** AV2 = 10 alone only armed the trap — the kill waited for the
+player's next move (g439 at the bed, g101–g103 on arrival elsewhere),
+so a player camped at a door could stand still and never trigger it.
+g589's forced turn fires "from anywhere" and resolveBedTurn reads
+`foxy got you` at the turn's finish (g438), so the added write makes
+the Foxy bedroom kill immediate and unconditional, matching the other
+four attacks. Harnesses: E2E 42/42, sequential 27/27, population
+19/19, robustness 19/19 (107/107 total). Still untested live.
 
 ### v2.5 citations verified verbatim + counter-play windows (2026-11-29 ~10:20 EST)
 Every group cited for v2.5 was re-checked word-for-word against the

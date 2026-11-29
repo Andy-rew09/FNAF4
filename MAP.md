@@ -40,6 +40,35 @@ FNAF 4 (house, no cameras):
 - Release: drop on a location to move that animatronic there
 - No click-then-click, no opening a separate map screen
 
+## Status 2026-11-29 ~11:35 EST
+- Repo HEAD e556af24 (11:20 run's own MAP.md commit — MAP.md's "still
+  6fe542a4" note was stale; corrected here); nothing new from Ralph.
+- New substantive check — OBJECT-TYPE PROOF: `force turn` IS a Counter
+  in the .mfa. Read raw bytes around the night-frame object-definition
+  names: the 4-byte field 12 bytes before each UTF-16 name is the
+  Fusion object type — 7 for `Freddy counter` (546,151,801) and
+  `force turn` (546,153,304), 2 for Bonnie, Chica, foxy, Fredbear,
+  `in closet`, `on bed`. Type 7 = Counter, 2 = Active in Fusion's
+  enumeration. Alignment confirmed by the name-length byte just before
+  each name (0e=14 'Freddy counter', 0a=10 'force turn', 09 'in closet',
+  06 'on bed'/'Bonnie', 04 'foxy', 05 'Chica', 08 'Fredbear' — all
+  exact), and the post-name chunk tag splits the same way (`16 04`
+  for the two counters vs `2d 08` for the six actives). Second copies
+  at ~546,259,xxx are event-parameter records, not object definitions,
+  but both carry a `01 00 07 00` marker before the name — independent
+  corroboration that both are Counter references in event actions.
+  This closes the last field-path doubt: the bridge's setCounter(
+  'force turn') writes `obj.pa`, the correct field for a Counter, and
+  setAV on 'in closet' is correct for an Active. No bridge change.
+- Harnesses re-run, all green: E2E 42/42, sequential 27/27, population
+  19/19, robustness 19/19, mid-turn 11/11. Total 118/118, 0 FAIL.
+  Syntax checks OK.
+- Pushed to Andy-rew09/FNAF4: MAP.md.
+- Still blocked on: live play-test — Ralph runs
+  `__fnaf4RadarBridge.probe()` in the console on a night frame, pastes
+  the report, then drags a tile. Not a permanent block; cron keeps
+  running. Ralph is asleep; no message sent.
+
 ## Status 2026-11-29 ~11:20 EST
 - Repo HEAD still 6fe542a4 (11:05 run's own MAP.md commit); nothing new from Ralph.
 - New substantive check — MID-TURN DROP HOLE CLOSED + FORCE-TURN VALUE
